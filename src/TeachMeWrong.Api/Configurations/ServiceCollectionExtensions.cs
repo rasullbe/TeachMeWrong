@@ -21,6 +21,9 @@ public static class ServiceCollectionExtensions
         services.Configure<AiExaminerSettings>(configuration.GetSection(AiExaminerSettings.SectionName));
         services.Configure<AiUsageLimitSettings>(configuration.GetSection(AiUsageLimitSettings.SectionName));
         services.Configure<SeedAdminSettings>(configuration.GetSection(SeedAdminSettings.SectionName));
+        services.Configure<CodeExecutorSettings>(configuration.GetSection(CodeExecutorSettings.SectionName));
+        services.Configure<SmtpSettings>(configuration.GetSection(SmtpSettings.SectionName));
+        services.Configure<AccountRecoverySettings>(configuration.GetSection(AccountRecoverySettings.SectionName));
 
         // Catalog
         services.AddSingleton<ILearningPathCatalog, LearningPathCatalog>();
@@ -34,6 +37,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<IAiPromptVersionRepository, AiPromptVersionRepository>();
         services.AddScoped<IGamificationRepository, GamificationRepository>();
+        services.AddScoped<IFriendshipRepository, FriendshipRepository>();
+        services.AddScoped<IUserSettingsRepository, UserSettingsRepository>();
+        services.AddScoped<IAccountTokenRepository, AccountTokenRepository>();
 
         // Security & User Services
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
@@ -42,6 +48,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAiUsageLimiter, AiUsageLimiter>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IUserSettingsService, UserSettingsService>();
+        services.AddScoped<IFriendService, FriendService>();
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
+        services.AddScoped<IAccountRecoveryService, AccountRecoveryService>();
 
         // AI provider transport (Gemini / Groq)
         services.AddHttpClient("TeachMeWrongAi", client =>
@@ -50,6 +60,13 @@ public static class ServiceCollectionExtensions
             client.Timeout = System.Threading.Timeout.InfiniteTimeSpan;
         });
         services.AddScoped<IAiCompletionClient, AiCompletionClient>();
+
+        var executorSettings = new CodeExecutorSettings();
+        configuration.GetSection(CodeExecutorSettings.SectionName).Bind(executorSettings);
+        services.AddHttpClient("CodeExecutor", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(Math.Max(5, executorSettings.TimeoutSeconds));
+        });
 
         // Domain & AI Services
         services.AddScoped<ICurriculumService, CurriculumService>();
@@ -60,6 +77,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IProjectEvaluationPipeline, ProjectEvaluationPipeline>();
         services.AddScoped<IProjectService, ProjectService>();
         services.AddScoped<IGamificationService, GamificationService>();
+        services.AddScoped<ICodeExecutionService, CodeExecutionService>();
         services.AddScoped<IAiPromptService, AiPromptService>();
         services.AddScoped<IAdminService, AdminService>();
         services.AddScoped<IAnalyticsService, AnalyticsService>();
@@ -92,7 +110,8 @@ public static class ServiceCollectionExtensions
                 policy
                     .WithOrigins(origins)
                     .WithHeaders("Authorization", "Content-Type")
-                    .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS");
+                    .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+                    .WithExposedHeaders("Retry-After");
             });
         });
 
@@ -135,6 +154,30 @@ public static class ServiceCollectionExtensions
 
             // Stricter policy for login/registration to slow credential stuffing.
             options.AddPolicy(RateLimitPolicies.Auth, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    ClientKey(context),
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 10,
+                        Window = TimeSpan.FromMinutes(10),
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    }));
+
+            // Code execution is interactive but expensive; keep it separate from login abuse limits.
+            options.AddPolicy(RateLimitPolicies.Execution, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    ClientKey(context),
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 60,
+                        Window = TimeSpan.FromMinutes(10),
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    }));
+
+            // Password/email token requests and redemptions are abuse-sensitive.
+            options.AddPolicy(RateLimitPolicies.Recovery, context =>
                 RateLimitPartition.GetFixedWindowLimiter(
                     ClientKey(context),
                     _ => new FixedWindowRateLimiterOptions

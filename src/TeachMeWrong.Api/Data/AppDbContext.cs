@@ -31,11 +31,16 @@ public class AppDbContext : DbContext
     public DbSet<RubricCriterion> RubricCriteria => Set<RubricCriterion>();
     public DbSet<Achievement> Achievements => Set<Achievement>();
     public DbSet<UserAchievement> UserAchievements => Set<UserAchievement>();
+    public DbSet<UserLearningDirection> UserLearningDirections => Set<UserLearningDirection>();
+    public DbSet<ExperienceAward> ExperienceAwards => Set<ExperienceAward>();
+    public DbSet<Friendship> Friendships => Set<Friendship>();
+    public DbSet<AccountToken> AccountTokens => Set<AccountToken>();
     public DbSet<AiPromptVersion> AiPromptVersions => Set<AiPromptVersion>();
     public DbSet<AiOperationLog> AiOperationLogs => Set<AiOperationLog>();
     public DbSet<UserAiUsageDaily> UserAiUsagesDaily => Set<UserAiUsageDaily>();
     public DbSet<GlobalAiUsage> GlobalAiUsages => Set<GlobalAiUsage>();
     public DbSet<AdminAuditLog> AdminAuditLogs => Set<AdminAuditLog>();
+    public DbSet<CodeExecutionRun> CodeExecutionRuns => Set<CodeExecutionRun>();
 
     public AppDbContext(DbContextOptions<AppDbContext> options)
         : base(options)
