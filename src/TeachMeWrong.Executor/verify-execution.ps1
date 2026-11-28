@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 
 $script:root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $script:executorSecrets = Join-Path $script:root 'appsettings.Secrets.json'
-$script:backendSecrets = Join-Path (Join-Path (Join-Path (Join-Path $script:root '..') '..') 'TeachMeWrong.Api') 'appsettings.Secrets.json'
+$script:backendSecrets = Join-Path (Join-Path (Join-Path (Join-Path $script:root '..') '..') 'src') 'TeachMeWrong.Api\appsettings.Secrets.json'
 $script:results = [System.Collections.Generic.List[object]]::new()
 
 function Assert-True {
