@@ -5,7 +5,7 @@ using TeachMeWrong.Api.Services;
 
 namespace TeachMeWrong.Api.Features.AiExaminer.ReevaluateAttempt;
 
-public sealed record ReevaluateAttemptCommand(long AttemptId) : ICommand<ExerciseAssessment>;
+public sealed record ReevaluateAttemptCommand(long AttemptId, string Locale) : ICommand<ExerciseAssessment>;
 
 public sealed class ReevaluateAttemptCommandHandler : IRequestHandler<ReevaluateAttemptCommand, ExerciseAssessment>
 {
@@ -18,6 +18,6 @@ public sealed class ReevaluateAttemptCommandHandler : IRequestHandler<Reevaluate
 
     public async Task<ExerciseAssessment> Handle(ReevaluateAttemptCommand request, CancellationToken cancellationToken)
     {
-        return await _service.EvaluateAttemptAsync(request.AttemptId, cancellationToken);
+        return await _service.EvaluateAttemptAsync(request.AttemptId, request.Locale, cancellationToken);
     }
 }

@@ -2,11 +2,10 @@ using MediatR;
 using TeachMeWrong.Api.Cqrs;
 using TeachMeWrong.Api.Exceptions;
 using TeachMeWrong.Api.LearningPath;
-using LearningPathItem = TeachMeWrong.Api.LearningPath.LearningPath;
 
 namespace TeachMeWrong.Api.Features.LearningPaths.GetLearningPathTopic;
 
-public sealed record GetLearningPathTopicQuery(string Id, int Order) : IQuery<LearningTopic>;
+public sealed record GetLearningPathTopicQuery(string Id, int Order, string Locale) : IQuery<LearningTopic>;
 
 public sealed class GetLearningPathTopicQueryHandler : IRequestHandler<GetLearningPathTopicQuery, LearningTopic>
 {
@@ -17,13 +16,14 @@ public sealed class GetLearningPathTopicQueryHandler : IRequestHandler<GetLearni
         _catalog = catalog;
     }
 
-    public async Task<LearningTopic> Handle(GetLearningPathTopicQuery request, CancellationToken cancellationToken)
+    public Task<LearningTopic> Handle(GetLearningPathTopicQuery request, CancellationToken cancellationToken)
     {
-        var topic = _catalog.FindTopic(request.Id, request.Order);
-        if (topic == null)
+        var topic = _catalog.FindTopic(request.Id, request.Order, request.Locale);
+        if (topic is null)
         {
             throw new NotFoundException($"Topic order '{request.Order}' in learning path '{request.Id}' was not found.");
         }
-        return await Task.FromResult(topic);
+
+        return Task.FromResult(topic);
     }
 }

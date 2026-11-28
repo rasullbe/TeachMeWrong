@@ -8,7 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Update="LearningPath\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Update="LearningPath\**\*.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Remove="appsettings.Secrets.json" />
     <None Remove="appsettings.Secrets.json" />
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />

@@ -8,6 +8,12 @@ public class CourseModule
     public long LanguageTrackId { get; set; }
     public int Order { get; set; }
 
+    /// <summary>Stable key from the authoritative JSON learning path.</summary>
+    public string? LearningPathId { get; set; }
+
+    /// <summary>Global module order in the authoritative JSON learning path.</summary>
+    public int? LearningPathModuleOrder { get; set; }
+
     [Required]
     public string Title { get; set; } = string.Empty;
 

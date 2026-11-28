@@ -10,6 +10,8 @@ public class CourseModuleConfiguration : IEntityTypeConfiguration<CourseModule>
         builder.HasKey(m => m.CourseModuleId);
         builder.Property(m => m.Title).IsRequired().HasMaxLength(200);
         builder.Property(m => m.Description).HasMaxLength(2000);
+        builder.Property(m => m.LearningPathId).HasMaxLength(100);
+        builder.HasIndex(m => new { m.LearningPathId, m.LearningPathModuleOrder });
 
         builder.HasMany(m => m.Topics)
             .WithOne(t => t.CourseModule)

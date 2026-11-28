@@ -23,7 +23,9 @@ public interface IAiCompletionClient
 public sealed class AiCompletionClient : IAiCompletionClient
 {
     private const string HttpClientName = "TeachMeWrongAi";
-    private const int AttemptsPerModel = 3;
+    private const int AttemptsPerModel = 2;
+    private const int MaxRounds = 2;
+    private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromSeconds(15);
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -54,8 +56,9 @@ public sealed class AiCompletionClient : IAiCompletionClient
             throw new InvalidOperationException($"{settings.GetType().Name}: API key is not configured.");
         }
 
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(Math.Max(30, settings.TimeoutSeconds)));
+        using var overallTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        overallTimeout.CancelAfter(TimeSpan.FromSeconds(Math.Max(60, settings.TimeoutSeconds * 2)));
+        var perRequestDelay = TimeSpan.FromSeconds(Math.Clamp(settings.TimeoutSeconds / 4, 10, 60));
 
         var models = new[] { settings.DefaultModel }
             .Concat(settings.FallbackModels ?? [])
@@ -64,74 +67,174 @@ public sealed class AiCompletionClient : IAiCompletionClient
             .ToList();
 
         Exception? lastError = null;
+        Exception? fatalError = null;
 
-        foreach (var model in models)
+        for (var round = 1; round <= MaxRounds; round++)
         {
-            for (var attempt = 1; attempt <= AttemptsPerModel; attempt++)
+            var retryableThisRound = false;
+            TimeSpan? retryAfter = null;
+
+            foreach (var model in models)
             {
-                try
+                for (var attempt = 1; attempt <= AttemptsPerModel; attempt++)
                 {
-                    using var request = settings.ApiStyle == AiApiStyle.XAiResponses
-                        ? BuildResponsesRequest(settings, model, systemPrompt, userPrompt)
-                        : BuildChatRequest(settings, model, systemPrompt, userPrompt);
-
-                    var httpClient = _httpClientFactory.CreateClient(HttpClientName);
-                    using var response = await httpClient.SendAsync(request, timeout.Token);
-                    var responseBody = await response.Content.ReadAsStringAsync(timeout.Token);
-
-                    if (response.IsSuccessStatusCode)
+                    try
                     {
-                        return settings.ApiStyle == AiApiStyle.XAiResponses
-                            ? ParseResponsesResponse(responseBody, model)
-                            : ParseChatResponse(responseBody, model);
+                        using var request = settings.ApiStyle == AiApiStyle.XAiResponses
+                            ? BuildResponsesRequest(settings, model, systemPrompt, userPrompt)
+                            : BuildChatRequest(settings, model, systemPrompt, userPrompt);
+
+                        var httpClient = _httpClientFactory.CreateClient(HttpClientName);
+                        using var requestTimeout = CancellationTokenSource.CreateLinkedTokenSource(overallTimeout.Token);
+                        requestTimeout.CancelAfter(perRequestDelay);
+                        using var response = await httpClient.SendAsync(request, requestTimeout.Token);
+
+                        if (response.IsSuccessStatusCode)
+                        {
+                            var responseBody = await response.Content.ReadAsStringAsync(requestTimeout.Token);
+                            return settings.ApiStyle == AiApiStyle.XAiResponses
+                                ? ParseResponsesResponse(responseBody, model)
+                                : ParseChatResponse(responseBody, model);
+                        }
+
+                        var statusCode = (int)response.StatusCode;
+
+                        // Never persist raw provider bodies: error payloads can echo request snippets or secrets.
+                        lastError = new InvalidOperationException($"AI provider returned {statusCode}.");
+
+                        if (!RetryableStatusCodes.Contains(statusCode))
+                        {
+                            _logger.LogWarning(
+                                "AI provider {Provider} ({Model}) failed with {Status}",
+                                settings.ApiStyle,
+                                model,
+                                statusCode);
+                            fatalError = lastError;
+                            break;
+                        }
+
+                        if (statusCode == 429)
+                        {
+                            // A rate limit is provider-wide. Try the next model instead of burning quota here.
+                            retryableThisRound = true;
+                            retryAfter ??= ParseRetryAfter(response.Headers.RetryAfter);
+                            _logger.LogWarning(
+                                "AI provider {Provider} ({Model}) rate limited in round {Round}",
+                                settings.ApiStyle,
+                                model,
+                                round);
+                            break;
+                        }
+
+                        retryableThisRound = true;
+
+                        if (attempt == AttemptsPerModel)
+                        {
+                            _logger.LogWarning(
+                                "AI provider {Provider} ({Model}) failed with {Status} after {Attempts} attempts",
+                                settings.ApiStyle,
+                                model,
+                                statusCode,
+                                AttemptsPerModel);
+                            break;
+                        }
+
+                        await DelayBeforeRetryAsync(attempt, null, overallTimeout.Token);
                     }
-
-                    // Never persist raw provider bodies: error payloads can echo request snippets or secrets.
-                    lastError = new InvalidOperationException(
-                        $"AI provider returned {(int)response.StatusCode}.");
-
-                    if (!RetryableStatusCodes.Contains((int)response.StatusCode) || attempt == AttemptsPerModel)
+                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested || overallTimeout.IsCancellationRequested)
                     {
+                        throw;
+                    }
+                    catch (OperationCanceledException ex)
+                    {
+                        // A single hung model must not consume the whole operation budget.
+                        lastError = ex;
+                        retryableThisRound = true;
                         _logger.LogWarning(
-                            "AI provider {Provider} ({Model}) failed with {Status}",
+                            "AI provider {Provider} ({Model}) timed out after {Seconds}s in round {Round}",
                             settings.ApiStyle,
                             model,
-                            (int)response.StatusCode);
-                        break;
+                            perRequestDelay.TotalSeconds,
+                            round);
+
+                        if (attempt == AttemptsPerModel)
+                        {
+                            break;
+                        }
+
+                        await DelayBeforeRetryAsync(attempt, null, overallTimeout.Token);
                     }
-
-                    await DelayBeforeRetryAsync(attempt, timeout.Token);
-                }
-                catch (OperationCanceledException) when (timeout.IsCancellationRequested)
-                {
-                    throw;
-                }
-                catch (Exception ex)
-                {
-                    lastError = ex;
-
-                    if (attempt == AttemptsPerModel)
+                    catch (Exception ex)
                     {
-                        _logger.LogWarning(
-                            ex,
-                            "AI provider {Provider} ({Model}) failed after {Attempts} attempts.",
-                            settings.ApiStyle,
-                            model,
-                            AttemptsPerModel);
-                        break;
-                    }
+                        lastError = ex;
+                        retryableThisRound = true;
 
-                    await DelayBeforeRetryAsync(attempt, timeout.Token);
+                        if (attempt == AttemptsPerModel)
+                        {
+                            _logger.LogWarning(
+                                ex,
+                                "AI provider {Provider} ({Model}) failed after {Attempts} attempts.",
+                                settings.ApiStyle,
+                                model,
+                                AttemptsPerModel);
+                            break;
+                        }
+
+                        await DelayBeforeRetryAsync(attempt, null, overallTimeout.Token);
+                    }
+                }
+
+                if (fatalError != null)
+                {
+                    break;
                 }
             }
+
+            if (fatalError != null || !retryableThisRound)
+            {
+                break;
+            }
+
+            if (round < MaxRounds)
+            {
+                await DelayBeforeRetryAsync(round, retryAfter, overallTimeout.Token);
+            }
+        }
+
+        if (fatalError != null)
+        {
+            throw fatalError;
         }
 
         throw lastError ?? new InvalidOperationException("AI provider returned no response.");
     }
 
-    private static async Task DelayBeforeRetryAsync(int attempt, CancellationToken cancellationToken)
+    private static TimeSpan? ParseRetryAfter(System.Net.Http.Headers.RetryConditionHeaderValue? value)
     {
-        var delay = attempt == 1 ? TimeSpan.FromMilliseconds(500) : TimeSpan.FromMilliseconds(1500);
+        if (value?.Delta is { } delta)
+        {
+            return delta;
+        }
+
+        if (value?.Date is { } date)
+        {
+            var remaining = date - DateTimeOffset.UtcNow;
+            return remaining > TimeSpan.Zero ? remaining : null;
+        }
+
+        return null;
+    }
+
+    private static async Task DelayBeforeRetryAsync(
+        int attempt,
+        TimeSpan? retryAfter,
+        CancellationToken cancellationToken)
+    {
+        var fallback = TimeSpan.FromMilliseconds(500 * Math.Pow(3, Math.Max(0, attempt - 1)));
+        var delay = retryAfter is { } requested && requested > TimeSpan.Zero && requested <= MaxRetryDelay
+            ? requested
+            : fallback < MaxRetryDelay ? fallback : MaxRetryDelay;
+
         await Task.Delay(delay, cancellationToken);
     }
 

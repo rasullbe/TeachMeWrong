@@ -6,7 +6,7 @@ using LearningPathItem = TeachMeWrong.Api.LearningPath.LearningPath;
 
 namespace TeachMeWrong.Api.Features.LearningPaths.GetLearningPathById;
 
-public sealed record GetLearningPathByIdQuery(string Id) : IQuery<LearningPathItem>;
+public sealed record GetLearningPathByIdQuery(string Id, string Locale) : IQuery<LearningPathItem>;
 
 public sealed class GetLearningPathByIdQueryHandler : IRequestHandler<GetLearningPathByIdQuery, LearningPathItem>
 {
@@ -17,13 +17,14 @@ public sealed class GetLearningPathByIdQueryHandler : IRequestHandler<GetLearnin
         _catalog = catalog;
     }
 
-    public async Task<LearningPathItem> Handle(GetLearningPathByIdQuery request, CancellationToken cancellationToken)
+    public Task<LearningPathItem> Handle(GetLearningPathByIdQuery request, CancellationToken cancellationToken)
     {
-        var path = _catalog.FindById(request.Id);
-        if (path == null)
+        var path = _catalog.FindById(request.Id, request.Locale);
+        if (path is null)
         {
             throw new NotFoundException($"Learning path '{request.Id}' was not found.");
         }
-        return await Task.FromResult(path);
+
+        return Task.FromResult(path);
     }
 }

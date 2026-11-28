@@ -1,35 +1,14 @@
-using System.Globalization;
+using TeachMeWrong.Api.Localization;
 
 namespace TeachMeWrong.Api.LearningPath;
 
+/// <summary>
+/// Authoritative curriculum locales. Every learning path must have one complete
+/// physical JSON file per locale; unsupported values fall back to Russian.
+/// </summary>
 public static class LearningPathLocalization
 {
-    public static string Resolve(
-        string sourceText,
-        string sourceLanguage,
-        IReadOnlyDictionary<string, string> translations,
-        CultureInfo culture)
-    {
-        ArgumentNullException.ThrowIfNull(culture);
+    public static readonly IReadOnlyList<string> SupportedLanguages = ["ru", "en", "uz"];
 
-        var translation = Find(translations, culture.Name)
-            ?? Find(translations, culture.TwoLetterISOLanguageName)
-            ?? Find(translations, sourceLanguage);
-
-        return string.IsNullOrWhiteSpace(translation) ? sourceText : translation;
-    }
-
-    private static string? Find(IReadOnlyDictionary<string, string> translations, string languageCode)
-    {
-        foreach (var translation in translations)
-        {
-            if (string.Equals(translation.Key, languageCode, StringComparison.OrdinalIgnoreCase) &&
-                !string.IsNullOrWhiteSpace(translation.Value))
-            {
-                return translation.Value;
-            }
-        }
-
-        return null;
-    }
+    public static string Normalize(string? locale) => RequestLocale.FromHeader(locale);
 }

@@ -17,6 +17,7 @@ public class ProjectRepository : Repository<LearningProject>, IProjectRepository
                 .ThenInclude(r => r!.Criteria)
             .Include(p => p.CourseModule)
                 .ThenInclude(m => m!.LanguageTrack)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(p => p.LearningProjectId == projectId, cancellationToken);
 
     public async Task<IReadOnlyList<LearningProject>> GetProjectsByModuleAsync(long moduleId, CancellationToken cancellationToken = default) =>
@@ -40,6 +41,7 @@ public class ProjectRepository : Repository<LearningProject>, IProjectRepository
                 .ThenInclude(r => r.Results)
             .Include(s => s.FinalEvaluations)
                 .ThenInclude(e => e.CriterionResults)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(s => s.ProjectSubmissionId == submissionId, cancellationToken);
 
     public async Task<IReadOnlyList<ProjectSubmission>> GetUserSubmissionsAsync(

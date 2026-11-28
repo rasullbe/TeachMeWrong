@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using TeachMeWrong.Api.Dtos;
 using TeachMeWrong.Api.Entities;
 using TeachMeWrong.Api.Features.AiExaminer.ReevaluateAttempt;
+using TeachMeWrong.Api.Localization;
 using TeachMeWrong.Api.Services;
 
 namespace TeachMeWrong.Api.Controllers;
@@ -21,5 +22,10 @@ public class AiExaminerController : ApiControllerBase
     public Task<ActionResult<ApiResponse<ExerciseAssessment>>> ReevaluateAttempt(
         long attemptId,
         CancellationToken cancellationToken) =>
-        ExecuteAsync(new ReevaluateAttemptCommand(attemptId), cancellationToken, "Attempt successfully evaluated.");
+        ExecuteAsync(
+            new ReevaluateAttemptCommand(
+                attemptId,
+                RequestLocale.FromHeader(Request.Headers.AcceptLanguage.ToString())),
+            cancellationToken,
+            "Attempt successfully evaluated.");
 }

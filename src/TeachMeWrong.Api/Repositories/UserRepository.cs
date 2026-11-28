@@ -29,6 +29,7 @@ public class UserRepository : Repository<User>, IUserRepository
             .Include(u => u.ProjectSubmissions)
                 .ThenInclude(s => s.FinalEvaluations)
             .Include(u => u.LearningDirections)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(u => u.UserId == userId, cancellationToken);
 
     public async Task<User?> GetUserWithAchievementsAsync(long userId, CancellationToken cancellationToken = default) =>

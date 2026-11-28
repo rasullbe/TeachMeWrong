@@ -5,7 +5,7 @@ using TeachMeWrong.Api.Services;
 
 namespace TeachMeWrong.Api.Features.AiTeacher.GenerateLesson;
 
-public sealed record GenerateLessonCommand(long TopicId, long UserId) : ICommand<LessonMaterial>;
+public sealed record GenerateLessonCommand(long TopicId, long UserId, string Locale) : ICommand<LessonMaterial>;
 
 public sealed class GenerateLessonCommandHandler : IRequestHandler<GenerateLessonCommand, LessonMaterial>
 {
@@ -18,6 +18,6 @@ public sealed class GenerateLessonCommandHandler : IRequestHandler<GenerateLesso
 
     public async Task<LessonMaterial> Handle(GenerateLessonCommand request, CancellationToken cancellationToken)
     {
-        return await _service.GenerateLessonMaterialAsync(request.TopicId, request.UserId, cancellationToken);
+        return await _service.GenerateLessonMaterialAsync(request.TopicId, request.UserId, request.Locale, cancellationToken);
     }
 }

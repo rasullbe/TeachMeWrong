@@ -5,6 +5,7 @@ using TeachMeWrong.Api.Dtos;
 using TeachMeWrong.Api.Entities;
 using TeachMeWrong.Api.Features.AiTeacher.ExplainConcept;
 using TeachMeWrong.Api.Features.AiTeacher.GenerateLesson;
+using TeachMeWrong.Api.Localization;
 using TeachMeWrong.Api.Services;
 
 namespace TeachMeWrong.Api.Controllers;
@@ -23,7 +24,10 @@ public class AiTeacherController : ApiControllerBase
         [FromBody] GenerateLessonRequestDto request,
         CancellationToken cancellationToken) =>
         ExecuteAsync(
-            new GenerateLessonCommand(request.TopicId, TryGetUserId() ?? 0),
+            new GenerateLessonCommand(
+                request.TopicId,
+                TryGetUserId() ?? 0,
+                RequestLocale.FromHeader(Request.Headers.AcceptLanguage.ToString())),
             cancellationToken,
             "Lesson generated successfully.");
 
@@ -32,5 +36,11 @@ public class AiTeacherController : ApiControllerBase
         [FromQuery] long topicId,
         [FromBody] string query,
         CancellationToken cancellationToken) =>
-        ExecuteAsync(new ExplainConceptCommand(topicId, query, TryGetUserId() ?? 0), cancellationToken);
+        ExecuteAsync(
+            new ExplainConceptCommand(
+                topicId,
+                query,
+                TryGetUserId() ?? 0,
+                RequestLocale.FromHeader(Request.Headers.AcceptLanguage.ToString())),
+            cancellationToken);
 }

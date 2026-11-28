@@ -20,6 +20,12 @@ public class Topic
     [Range(0, int.MaxValue)]
     public int EstimatedMinutes { get; set; }
 
+    /// <summary>Stable key from the authoritative JSON learning path.</summary>
+    public string? LearningPathId { get; set; }
+
+    /// <summary>Global topic order in the authoritative JSON learning path.</summary>
+    public int? LearningPathTopicOrder { get; set; }
+
     public PublicationStatus Status { get; set; } = PublicationStatus.Draft;
     public CourseModule? CourseModule { get; set; }
     public ICollection<TopicObjective> Objectives { get; set; } = new List<TopicObjective>();

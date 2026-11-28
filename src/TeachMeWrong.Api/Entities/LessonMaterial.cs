@@ -8,6 +8,7 @@ public class LessonMaterial
     public long TopicId { get; set; }
     public long? UserId { get; set; }
     public long? TeacherPromptVersionId { get; set; }
+    public string? Locale { get; set; }
     public int Version { get; set; } = 1;
 
     [Required]

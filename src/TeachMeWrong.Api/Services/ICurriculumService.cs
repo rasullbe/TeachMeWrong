@@ -10,6 +10,11 @@ public interface ICurriculumService
     Task<Topic> GetTopicDetailsAsync(long topicId, CancellationToken cancellationToken = default);
     Task<bool> CanAccessTopicAsync(long userId, long topicId, CancellationToken cancellationToken = default);
     Task<TopicProgress> GetOrCreateTopicProgressAsync(long userId, long topicId, CancellationToken cancellationToken = default);
-    Task UpdateTopicProgressAsync(long userId, long topicId, decimal score, CancellationToken cancellationToken = default);
+    Task UpdateTopicProgressAsync(
+        long userId,
+        long topicId,
+        decimal score,
+        bool allowMastery = true,
+        CancellationToken cancellationToken = default);
     Task<IReadOnlyList<TopicProgress>> GetUserProgressListAsync(long userId, CancellationToken cancellationToken = default);
 }

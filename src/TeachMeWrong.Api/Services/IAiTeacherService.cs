@@ -7,6 +7,6 @@ namespace TeachMeWrong.Api.Services;
 
 public interface IAiTeacherService
 {
-    Task<LessonMaterial> GenerateLessonMaterialAsync(long topicId, long userId, CancellationToken cancellationToken = default);
-    Task<string> ExplainConceptAdaptiveAsync(long topicId, string studentQuery, long userId, CancellationToken cancellationToken = default);
+    Task<LessonMaterial> GenerateLessonMaterialAsync(long topicId, long userId, string locale, CancellationToken cancellationToken = default);
+    Task<string> ExplainConceptAdaptiveAsync(long topicId, string studentQuery, long userId, string locale, CancellationToken cancellationToken = default);
 }

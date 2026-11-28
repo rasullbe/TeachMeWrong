@@ -8,6 +8,10 @@ public class AiOperationLog
     public PromptAgentType AgentType { get; set; }
     public AiOperationStatus Status { get; set; }
     public string? Model { get; set; }
+    public string? Provider { get; set; }
+    public string? Operation { get; set; }
+    public string? Locale { get; set; }
+    public int LatencyMs { get; set; }
     public string? CorrelationId { get; set; }
     public int InputTokens { get; set; }
     public int OutputTokens { get; set; }

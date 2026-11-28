@@ -20,6 +20,8 @@ public class ExerciseRepository : Repository<Exercise>, IExerciseRepository
     public async Task<IReadOnlyList<Exercise>> GetExercisesByTopicAsync(long topicId, CancellationToken cancellationToken = default) =>
         await DbSet
             .Where(e => e.TopicId == topicId && e.IsPublished)
+            .Include(e => e.Rubric)
+                .ThenInclude(r => r!.Criteria)
             .OrderBy(e => e.Order)
             .AsNoTracking()
             .ToListAsync(cancellationToken);
@@ -33,6 +35,7 @@ public class ExerciseRepository : Repository<Exercise>, IExerciseRepository
                 .ThenInclude(asmt => asmt.CriterionResults)
             .Include(a => a.Assessments)
                 .ThenInclude(asmt => asmt.Findings)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(a => a.ExerciseAttemptId == attemptId, cancellationToken);
 
     public async Task<IReadOnlyList<ExerciseAttempt>> GetUserAttemptsByExerciseAsync(
@@ -41,8 +44,27 @@ public class ExerciseRepository : Repository<Exercise>, IExerciseRepository
         CancellationToken cancellationToken = default) =>
         await DbContext.ExerciseAttempts
             .Include(a => a.Assessments)
+                .ThenInclude(asmt => asmt.CriterionResults)
+                    .ThenInclude(result => result.RubricCriterion)
+            .Include(a => a.Assessments)
+                .ThenInclude(asmt => asmt.Findings)
+            .AsSplitQuery()
             .Where(a => a.UserId == userId && a.ExerciseId == exerciseId)
             .OrderByDescending(a => a.AttemptNumber)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ExerciseAttempt>> GetUserAttemptsByTopicAsync(
+        long userId,
+        long topicId,
+        CancellationToken cancellationToken = default) =>
+        await DbContext.ExerciseAttempts
+            .Include(a => a.Exercise)
+            .Include(a => a.Assessments)
+                .ThenInclude(asmt => asmt.Findings)
+            .Where(a => a.UserId == userId && a.Exercise != null && a.Exercise.TopicId == topicId)
+            .OrderByDescending(a => a.SubmittedAt)
+            .AsSplitQuery()
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 

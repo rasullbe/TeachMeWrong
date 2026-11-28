@@ -11,6 +11,8 @@ public class TopicConfiguration : IEntityTypeConfiguration<Topic>
         builder.Property(t => t.Title).IsRequired().HasMaxLength(200);
         builder.Property(t => t.Description).IsRequired().HasMaxLength(4000);
         builder.Property(t => t.Status).HasConversion<string>().HasMaxLength(50);
+        builder.Property(t => t.LearningPathId).HasMaxLength(100);
+        builder.HasIndex(t => new { t.LearningPathId, t.LearningPathTopicOrder });
 
         builder.HasMany(t => t.Objectives)
             .WithOne(o => o.Topic)

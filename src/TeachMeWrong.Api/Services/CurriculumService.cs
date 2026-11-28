@@ -97,7 +97,12 @@ public class CurriculumService : ICurriculumService
         return progress;
     }
 
-    public async Task UpdateTopicProgressAsync(long userId, long topicId, decimal score, CancellationToken cancellationToken = default)
+    public async Task UpdateTopicProgressAsync(
+        long userId,
+        long topicId,
+        decimal score,
+        bool allowMastery = true,
+        CancellationToken cancellationToken = default)
     {
         var topic = await _curriculumRepository.GetTopicByIdAsync(topicId, cancellationToken);
         if (topic == null)
@@ -112,14 +117,25 @@ public class CurriculumService : ICurriculumService
             progress.MasteryScore = score;
         }
 
-        if (progress.MasteryScore >= topic.MasteryThreshold)
+        if (progress.Status == LearningProgressStatus.Mastered)
+        {
+            await _curriculumRepository.SaveTopicProgressAsync(progress, cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            return;
+        }
+
+        if (allowMastery && progress.MasteryScore >= topic.MasteryThreshold)
         {
             progress.Status = LearningProgressStatus.Mastered;
             progress.MasteredAt ??= DateTimeOffset.UtcNow;
         }
-        else if (progress.MasteryScore >= 60)
+        else if (progress.MasteryScore >= 60 && progress.MasteryScore < topic.MasteryThreshold)
         {
             progress.Status = LearningProgressStatus.NeedsReview;
+        }
+        else
+        {
+            progress.Status = LearningProgressStatus.InProgress;
         }
 
         await _curriculumRepository.SaveTopicProgressAsync(progress, cancellationToken);

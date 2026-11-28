@@ -41,6 +41,7 @@ public class AnalyticsService : IAnalyticsService
         var tracks = await _context.LanguageTracks
             .Include(t => t.Modules)
                 .ThenInclude(m => m.Topics)
+            .AsSplitQuery()
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 

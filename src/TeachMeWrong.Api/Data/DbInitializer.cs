@@ -2,17 +2,64 @@ using Microsoft.EntityFrameworkCore;
 using TeachMeWrong.Api.Configurations.Settings;
 using TeachMeWrong.Api.Entities;
 using TeachMeWrong.Api.LearningPath;
+using TeachMeWrong.Api.Localization;
+using TeachMeWrong.Api.Services;
 
 namespace TeachMeWrong.Api.Data;
 
 public static class DbInitializer
 {
     private const string LegacyExercisePromptPrefix = "Analyze the provided explanation and code for ";
+    private const string InventedObjectivePrefix = "Master key concepts and avoid pitfalls in ";
 
     private static string BuildExercisePrompt(string topicTitle) =>
-        $"Using the lesson material and objectives for {topicTitle}, identify one concrete incorrect claim or common misconception. " +
+        $"Using only the authoritative scope of '{topicTitle}', identify one concrete incorrect claim or common misconception. " +
         "State the mistaken claim, explain why it is wrong, give a corrected version, and name the principle that confirms the correction. " +
-        "Answer format: 1. Mistake. 2. Correction. 3. Why it matters.";
+        "Answer format: 1. Mistake. 2. Correction. 3. Why it matters. " +
+        "Do not rely on topics outside the current lesson scope.";
+
+    private static string BuildExercisePrompt(
+        string topicTitle,
+        string moduleTitle,
+        string languageVersion,
+        IReadOnlyList<string> technologyStack)
+    {
+        var stack = technologyStack.Count == 0 ? "the configured technology stack" : string.Join(", ", technologyStack);
+        return $"Within the official module '{moduleTitle}', analyse the topic '{topicTitle}' " +
+               $"as it applies to {languageVersion} with {stack}. Identify one concrete incorrect claim or common misconception. " +
+               "State the mistaken claim, explain why it is wrong, give a corrected version, and name the principle that confirms the correction. " +
+               "Answer format: 1. Mistake. 2. Correction. 3. Why it matters. " +
+               "Stay inside the lesson scope. Correct alternatives are accepted.";
+    }
+
+    private static string BuildPracticePrompt(
+        string topicTitle,
+        string moduleTitle,
+        string languageVersion,
+        IReadOnlyList<string> technologyStack)
+    {
+        var stack = technologyStack.Count == 0 ? "the configured technology stack" : string.Join(", ", technologyStack);
+        return $"Within the official module '{moduleTitle}', apply the topic '{topicTitle}' to a small task " +
+               $"valid for {languageVersion} with {stack}. Provide code or precise executable steps, state the expected result, " +
+               "and explain why the approach is correct for this topic. " +
+               "Stay inside the lesson scope. Equivalent correct solutions are accepted.";
+    }
+
+    private static string BuildKnowledgeCheckPrompt(
+        string topicTitle,
+        string moduleTitle,
+        string languageVersion,
+        IReadOnlyList<string> technologyStack)
+    {
+        var stack = technologyStack.Count == 0 ? "the configured technology stack" : string.Join(", ", technologyStack);
+        return $"Without relying on memorized wording, explain '{topicTitle}' from the official module '{moduleTitle}' " +
+               $"as it applies to {languageVersion} with {stack}. Show the precise boundary of this topic using only concepts " +
+               "introduced up to and including this topic. Do not describe or assume any later topic. " +
+               "Then name one misunderstanding your explanation prevents. " +
+               "Equivalent wording is correct when the meaning is accurate.";
+    }
+
+    private static int DifficultyForOrder(int order) => Math.Clamp(1 + (order - 1) / 50, 1, 5);
 
     public static async Task SeedAsync(
         AppDbContext db,
@@ -206,118 +253,27 @@ Consolidate reviews from the AI Teacher, AI Examiner, and Automated Sandbox Chec
             logger.LogInformation("Seeded gamification achievements.");
         }
 
-        // 5. Seed Language Tracks from LearningPath catalog if empty
-        if (!await db.LanguageTracks.AnyAsync(cancellationToken))
+        await ReconcilePromptVersionsAsync(db, logger, cancellationToken);
+
+        // 5. Reconcile curriculum with the authoritative LearningPath catalog.
+        // This runs on every startup so existing generic rows gain stable keys and prerequisites.
+        try
         {
-            try
+            var catalogPath = Path.Combine(AppContext.BaseDirectory, "LearningPath");
+            if (!Directory.Exists(catalogPath))
             {
-                var catalogPath = Path.Combine(AppContext.BaseDirectory, "LearningPath");
-                if (!Directory.Exists(catalogPath))
-                {
-                    catalogPath = Path.Combine(Directory.GetCurrentDirectory(), "LearningPath");
-                }
-
-                if (Directory.Exists(catalogPath))
-                {
-                    var catalog = new LearningPathCatalog(catalogPath);
-                    var paths = catalog.GetAll();
-
-                    foreach (var path in paths)
-                    {
-                        var language = path.ProgrammingLanguage.ToLower() switch
-                        {
-                            "csharp" or "c#" => Languages.CSharp,
-                            "python" => Languages.Python,
-                            "go" => Languages.Golang,
-                            "java" => Languages.Java,
-                            "javascript" or "typescript" => Languages.JavaScript,
-                            _ => Languages.CSharp
-                        };
-
-                        var track = new LanguageTrack
-                        {
-                            Name = path.Name,
-                            Language = language,
-                            Description = $"{path.Area} path in {path.ProgrammingLanguage} ({path.LanguageVersion})",
-                            Version = path.Version > 0 ? path.Version : 1,
-                            Status = PublicationStatus.Published,
-                            CreatedAt = DateTimeOffset.UtcNow,
-                            PublishedAt = DateTimeOffset.UtcNow
-                        };
-
-                        foreach (var m in path.Modules)
-                        {
-                            var module = new CourseModule
-                            {
-                                Order = m.Order,
-                                Title = m.Title,
-                                Description = $"Module {m.Order}: {m.Title}"
-                            };
-
-                            foreach (var t in m.Topics)
-                            {
-                                var topic = new Topic
-                                {
-                                    Order = t.Order,
-                                    Title = t.Title,
-                                    Description = $"Topic {t.Order}: {t.Title}",
-                                    EstimatedMinutes = 45,
-                                    MasteryThreshold = 80,
-                                    Status = PublicationStatus.Published
-                                };
-
-                                topic.Objectives.Add(new TopicObjective
-                                {
-                                    Description = $"Master key concepts and avoid pitfalls in {t.Title}"
-                                });
-
-                                // Add a default Teach Me Wrong exercise. The prompt asks for a real mistake,
-                                // correction, and principle without inventing a flawed snippet that does not exist.
-                                topic.Exercises.Add(new Exercise
-                                {
-                                    Order = 1,
-                                    Title = $"Detect Flaw in {t.Title}",
-                                    Prompt = BuildExercisePrompt(t.Title),
-                                    RubricId = exerciseRubricId,
-                                    Type = ExerciseType.ErrorDetection,
-                                    Difficulty = 1,
-                                    MaximumScore = 100,
-                                    IsPublished = true
-                                });
-
-                                module.Topics.Add(topic);
-                            }
-
-                            // Add a practical capstone project per module
-                            module.Projects.Add(new LearningProject
-                            {
-                                Order = 1,
-                                Title = $"{m.Title} - Practical Project",
-                                Specification = $"Implement an end-to-end module solution applying {m.Title} concepts. Ensure strict compliance with SOLID principles, error handling, and modular structure.",
-                                Constraints = "Must compile cleanly, pass all automated tests, and separate concerns into clear layers/interfaces.",
-                                ExpectedOutcome = "Fully working module with passing automated checks and documentation.",
-                                Status = PublicationStatus.Published,
-                                Requirements =
-                                [
-                                    new ProjectRequirement { Title = "Interfaces & Decoupling", Description = "All business services must have explicit interfaces." },
-                                    new ProjectRequirement { Title = "Automated Tests", Description = "Provide unit tests verifying core logic." }
-                                ]
-                            });
-
-                            track.Modules.Add(module);
-                        }
-
-                        await db.LanguageTracks.AddAsync(track, cancellationToken);
-                    }
-
-                    await db.SaveChangesAsync(cancellationToken);
-                    logger.LogInformation("Seeded curriculum tracks from LearningPath JSON files.");
-                }
+                catalogPath = Path.Combine(Directory.GetCurrentDirectory(), "LearningPath");
             }
-            catch (Exception ex)
+
+            if (Directory.Exists(catalogPath))
             {
-                logger.LogWarning(ex, "Failed to auto-seed tracks from JSON catalog.");
+                var catalog = new LearningPathCatalog(catalogPath);
+                await ReconcileCurriculumAsync(db, catalog, exerciseRubricId, logger, cancellationToken);
             }
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Failed to reconcile curriculum with the JSON catalog.");
         }
 
         // Repair only the known legacy prompt. Authored exercises are never overwritten.
@@ -338,4 +294,330 @@ Consolidate reviews from the AI Teacher, AI Examiner, and Automated Sandbox Chec
             logger.LogInformation("Updated {Count} legacy exercise prompts.", legacyExercises.Count);
         }
     }
+
+    private static async Task ReconcilePromptVersionsAsync(
+        AppDbContext db,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
+        var teacherInstructions = AiEducationalContext.TeacherRules + """
+
+            Language is supplied per request. Never use the catalog content language as the output language.
+            Explanation stages contain teaching text only. Interactive assessment lives in Practice, Teach Me Wrong and Knowledge Check.
+            """;
+
+        var examinerInstructions = AiEducationalContext.ExaminerRules + """
+
+            Use only the supplied rubric ids and return structured JSON in the requested contract.
+            Grade the submitted exercise type. Do not require memorized wording and do not penalize untaught concepts.
+            """;
+
+        var prompts = await db.AiPromptVersions
+            .Where(p => p.IsActive && (p.AgentType == PromptAgentType.Teacher || p.AgentType == PromptAgentType.Examiner))
+            .ToListAsync(cancellationToken);
+
+        var changed = false;
+        foreach (var prompt in prompts)
+        {
+            var expected = prompt.AgentType == PromptAgentType.Teacher ? teacherInstructions : examinerInstructions;
+            if (string.Equals(prompt.Instructions, expected, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            prompt.Instructions = expected;
+            prompt.ChangeSummary = "Aligned with progressive teaching, independent assessment and strict topic scope.";
+            changed = true;
+        }
+
+        if (changed)
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            logger.LogInformation("Reconciled {Count} active AI prompt versions.", prompts.Count);
+        }
+    }
+
+    private static void EnsureStageExercises(
+        Topic topic,
+        string topicTitle,
+        string moduleTitle,
+        string languageVersion,
+        IReadOnlyList<string> technologyStack,
+        int topicOrder,
+        long? rubricId)
+    {
+        UpsertStageExercise(
+            topic,
+            ExerciseType.Coding,
+            1,
+            $"Practice: {topicTitle}",
+            BuildPracticePrompt(topicTitle, moduleTitle, languageVersion, technologyStack),
+            topicOrder,
+            rubricId);
+
+        UpsertStageExercise(
+            topic,
+            ExerciseType.ErrorDetection,
+            2,
+            $"Teach Me Wrong: {topicTitle}",
+            BuildExercisePrompt(topicTitle, moduleTitle, languageVersion, technologyStack),
+            topicOrder,
+            rubricId);
+
+        UpsertStageExercise(
+            topic,
+            ExerciseType.ExplainError,
+            3,
+            $"Knowledge check: {topicTitle}",
+            BuildKnowledgeCheckPrompt(topicTitle, moduleTitle, languageVersion, technologyStack),
+            topicOrder,
+            rubricId);
+    }
+
+    private static void UpsertStageExercise(
+        Topic topic,
+        ExerciseType type,
+        int order,
+        string title,
+        string prompt,
+        int topicOrder,
+        long? rubricId)
+    {
+        var matches = topic.Exercises
+            .Where(e => e.Type == type)
+            .OrderBy(e => e.Order)
+            .ToList();
+
+        var exercise = matches.FirstOrDefault();
+        if (exercise == null)
+        {
+            exercise = new Exercise { Type = type };
+            topic.Exercises.Add(exercise);
+        }
+
+        foreach (var duplicate in matches.Skip(1))
+        {
+            duplicate.IsPublished = false;
+        }
+
+        exercise.Order = order;
+        exercise.Title = title;
+        exercise.Prompt = prompt;
+        exercise.Difficulty = DifficultyForOrder(topicOrder);
+        exercise.RubricId ??= rubricId;
+        exercise.MaximumScore = 100;
+        exercise.IsPublished = true;
+    }
+
+    private static async Task ReconcileCurriculumAsync(
+        AppDbContext db,
+        ILearningPathCatalog catalog,
+        long? exerciseRubricId,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
+        var createdTracks = 0;
+        var createdModules = 0;
+        var createdTopics = 0;
+        var createdPrerequisites = 0;
+
+        // Database rows keep the authoritative Russian titles and stable topic orders.
+        // Locale-specific labels are read from the catalog at request time.
+        foreach (var path in catalog.GetAll(RequestLocale.Default))
+        {
+            var language = MapLanguage(path.ProgrammingLanguage);
+            var stack = string.Join(", ", path.TechnologyStack);
+
+            var track = await db.LanguageTracks
+                .Include(t => t.Modules).ThenInclude(m => m.Topics).ThenInclude(t => t.Objectives)
+                .Include(t => t.Modules).ThenInclude(m => m.Topics).ThenInclude(t => t.Prerequisites)
+                .Include(t => t.Modules).ThenInclude(m => m.Topics).ThenInclude(t => t.Exercises)
+                .Include(t => t.Modules).ThenInclude(m => m.Projects).ThenInclude(p => p.Requirements)
+                .AsSplitQuery()
+                .FirstOrDefaultAsync(t => t.Name == path.Name, cancellationToken);
+
+            if (track == null)
+            {
+                track = new LanguageTrack
+                {
+                    Name = path.Name,
+                    Language = language,
+                    Description = $"{path.Area} path in {path.ProgrammingLanguage} ({path.LanguageVersion})",
+                    Version = path.Version > 0 ? path.Version : 1,
+                    Status = PublicationStatus.Published,
+                    CreatedAt = DateTimeOffset.UtcNow,
+                    PublishedAt = DateTimeOffset.UtcNow
+                };
+
+                db.LanguageTracks.Add(track);
+                createdTracks++;
+            }
+
+            track.Language = language;
+            track.Description = $"{path.Area} path in {path.ProgrammingLanguage} ({path.LanguageVersion})";
+            track.Status = PublicationStatus.Published;
+            track.PublishedAt ??= DateTimeOffset.UtcNow;
+
+            var catalogTopics = path.Modules
+                .SelectMany(m => m.Topics)
+                .OrderBy(t => t.Order)
+                .ToList();
+
+            foreach (var catalogModule in path.Modules)
+            {
+                var module = track.Modules.FirstOrDefault(m =>
+                    m.LearningPathId == path.Id && m.LearningPathModuleOrder == catalogModule.Order)
+                    ?? track.Modules.FirstOrDefault(m =>
+                        m.Order == catalogModule.Order && m.Title == catalogModule.Title);
+
+                if (module == null)
+                {
+                    module = new CourseModule
+                    {
+                        LearningPathId = path.Id,
+                        LearningPathModuleOrder = catalogModule.Order,
+                        Order = catalogModule.Order,
+                        Title = catalogModule.Title,
+                        Description = $"Module {catalogModule.Order}: {catalogModule.Title}"
+                    };
+
+                    track.Modules.Add(module);
+                    createdModules++;
+                }
+
+                module.LearningPathId = path.Id;
+                module.LearningPathModuleOrder = catalogModule.Order;
+                module.Order = catalogModule.Order;
+                module.Title = catalogModule.Title;
+
+                foreach (var catalogTopic in catalogModule.Topics)
+                {
+                    var topic = module.Topics.FirstOrDefault(t =>
+                        t.LearningPathId == path.Id && t.LearningPathTopicOrder == catalogTopic.Order)
+                        ?? module.Topics.FirstOrDefault(t =>
+                            t.Order == catalogTopic.Order && t.Title == catalogTopic.Title);
+
+                    if (topic == null)
+                    {
+                        topic = new Topic
+                        {
+                            LearningPathId = path.Id,
+                            LearningPathTopicOrder = catalogTopic.Order,
+                            Order = catalogTopic.Order,
+                            Title = catalogTopic.Title,
+                            Description = catalogTopic.Title,
+                            EstimatedMinutes = 35,
+                            MasteryThreshold = 80,
+                            Status = PublicationStatus.Published
+                        };
+
+                        module.Topics.Add(topic);
+                        createdTopics++;
+                    }
+
+                    topic.LearningPathId = path.Id;
+                    topic.LearningPathTopicOrder = catalogTopic.Order;
+                    topic.Order = catalogTopic.Order;
+                    topic.Title = catalogTopic.Title;
+                    topic.Description = catalogTopic.Title;
+                    topic.Status = PublicationStatus.Published;
+
+                    // The catalog owns titles only. Invented "master key concepts" objectives are removed
+                    // instead of being presented as approved learning objectives.
+                    foreach (var invented in topic.Objectives
+                                 .Where(o => o.Description.StartsWith(InventedObjectivePrefix, StringComparison.Ordinal))
+                                 .ToList())
+                    {
+                        topic.Objectives.Remove(invented);
+                    }
+
+                    EnsureStageExercises(
+                        topic,
+                        catalogTopic.Title,
+                        catalogModule.Title,
+                        path.LanguageVersion,
+                        path.TechnologyStack,
+                        catalogTopic.Order,
+                        exerciseRubricId);
+
+                    var previousCatalogTopic = catalogTopics
+                        .Where(t => t.Order < catalogTopic.Order)
+                        .OrderByDescending(t => t.Order)
+                        .FirstOrDefault();
+
+                    if (previousCatalogTopic != null)
+                    {
+                        var prerequisite = track.Modules
+                            .SelectMany(m => m.Topics)
+                            .FirstOrDefault(t =>
+                                t.LearningPathId == path.Id &&
+                                t.LearningPathTopicOrder == previousCatalogTopic.Order);
+
+                        if (prerequisite != null && prerequisite != topic &&
+                            !topic.Prerequisites.Any(p => ReferenceEquals(p.PrerequisiteTopic, prerequisite) ||
+                                (prerequisite.TopicId > 0 && p.PrerequisiteTopicId == prerequisite.TopicId)))
+                        {
+                            topic.Prerequisites.Add(new TopicPrerequisite { PrerequisiteTopic = prerequisite });
+                            createdPrerequisites++;
+                        }
+                    }
+
+                }
+
+                if (module.Projects.Count == 0)
+                {
+                    module.Projects.Add(new LearningProject
+                    {
+                        Order = 1,
+                        Title = $"{catalogModule.Title} - Practical Project",
+                        Specification = $"Build a small, runnable project that applies '{catalogModule.Title}' " +
+                                        $"using {path.ProgrammingLanguage} {path.LanguageVersion} ({stack}). " +
+                                        "Keep the behaviour observable and document the decisions behind it.",
+                        Constraints = $"Use only technologies declared for this path: {stack}. " +
+                                      "Provide a way to verify the result and handle invalid input explicitly.",
+                        ExpectedOutcome = "A runnable project with verifiable behaviour and a short explanation of the decisions made.",
+                        Status = PublicationStatus.Published,
+                        Requirements =
+                        [
+                            new ProjectRequirement { Title = "Working implementation", Description = "The project runs using the configured version and stack." },
+                            new ProjectRequirement { Title = "Verification", Description = "Provide a repeatable check that demonstrates the expected behaviour." },
+                            new ProjectRequirement { Title = "Reasoning", Description = "Explain the decisions and the mistake this project is designed to avoid." }
+                        ]
+                    });
+                }
+                else
+                {
+                    foreach (var project in module.Projects.Where(p =>
+                                 p.Specification.Contains("strict compliance with SOLID principles", StringComparison.OrdinalIgnoreCase)))
+                    {
+                        project.Specification = $"Build a small, runnable project that applies '{catalogModule.Title}' " +
+                                                $"using {path.ProgrammingLanguage} {path.LanguageVersion} ({stack}). " +
+                                                "Keep the behaviour observable and document the decisions behind it.";
+                        project.Constraints = $"Use only technologies declared for this path: {stack}. " +
+                                              "Provide a way to verify the result and handle invalid input explicitly.";
+                        project.ExpectedOutcome = "A runnable project with verifiable behaviour and a short explanation of the decisions made.";
+                    }
+                }
+            }
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        logger.LogInformation(
+            "Curriculum reconciliation complete. Tracks={Tracks}, Modules={Modules}, Topics={Topics}, Prerequisites={Prerequisites}",
+            createdTracks,
+            createdModules,
+            createdTopics,
+            createdPrerequisites);
+    }
+
+    private static Languages MapLanguage(string programmingLanguage) =>
+        programmingLanguage.ToLowerInvariant() switch
+        {
+            "csharp" or "c#" => Languages.CSharp,
+            "python" => Languages.Python,
+            "go" or "golang" => Languages.Golang,
+            "java" => Languages.Java,
+            "javascript" or "typescript" or "node.js" or "nodejs" => Languages.JavaScript,
+            _ => Languages.CSharp
+        };
 }

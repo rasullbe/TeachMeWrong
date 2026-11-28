@@ -157,6 +157,12 @@ namespace TeachMeWrong.Api.Migrations
                     b.Property<int>("InputTokens")
                         .HasColumnType("integer");
 
+                    b.Property<int>("LatencyMs")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Locale")
+                        .HasColumnType("text");
+
                     b.Property<string>("Model")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
@@ -164,11 +170,17 @@ namespace TeachMeWrong.Api.Migrations
                     b.Property<DateTimeOffset>("OccurredAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Operation")
+                        .HasColumnType("text");
+
                     b.Property<int>("OutputTokens")
                         .HasColumnType("integer");
 
                     b.Property<long?>("PromptVersionId")
                         .HasColumnType("bigint");
+
+                    b.Property<string>("Provider")
+                        .HasColumnType("text");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -459,6 +471,13 @@ namespace TeachMeWrong.Api.Migrations
                     b.Property<long>("LanguageTrackId")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("LearningPathId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("LearningPathModuleOrder")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Order")
                         .HasColumnType("integer");
 
@@ -470,6 +489,8 @@ namespace TeachMeWrong.Api.Migrations
                     b.HasKey("CourseModuleId");
 
                     b.HasIndex("LanguageTrackId");
+
+                    b.HasIndex("LearningPathId", "LearningPathModuleOrder");
 
                     b.ToTable("CourseModules");
                 });
@@ -894,6 +915,9 @@ namespace TeachMeWrong.Api.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Locale")
+                        .HasColumnType("text");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -1211,6 +1235,13 @@ namespace TeachMeWrong.Api.Migrations
                     b.Property<int>("EstimatedMinutes")
                         .HasColumnType("integer");
 
+                    b.Property<string>("LearningPathId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("LearningPathTopicOrder")
+                        .HasColumnType("integer");
+
                     b.Property<decimal>("MasteryThreshold")
                         .HasColumnType("numeric");
 
@@ -1230,6 +1261,8 @@ namespace TeachMeWrong.Api.Migrations
                     b.HasKey("TopicId");
 
                     b.HasIndex("CourseModuleId");
+
+                    b.HasIndex("LearningPathId", "LearningPathTopicOrder");
 
                     b.ToTable("Topics");
                 });

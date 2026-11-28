@@ -18,6 +18,7 @@ public class CurriculumRepository : ICurriculumRepository
         var query = _context.LanguageTracks
             .Include(t => t.Modules.OrderBy(m => m.Order))
                 .ThenInclude(m => m.Topics.OrderBy(tp => tp.Order))
+            .AsSplitQuery()
             .AsNoTracking();
 
         if (!includeUnpublished)
@@ -34,18 +35,21 @@ public class CurriculumRepository : ICurriculumRepository
                 .ThenInclude(m => m.Topics.OrderBy(tp => tp.Order))
             .Include(t => t.Modules)
                 .ThenInclude(m => m.Projects)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(t => t.LanguageTrackId == trackId, cancellationToken);
 
     public async Task<LanguageTrack?> GetTrackByLanguageAsync(Languages language, CancellationToken cancellationToken = default) =>
         await _context.LanguageTracks
             .Include(t => t.Modules.OrderBy(m => m.Order))
                 .ThenInclude(m => m.Topics.OrderBy(tp => tp.Order))
+            .AsSplitQuery()
             .FirstOrDefaultAsync(t => t.Language == language, cancellationToken);
 
     public async Task<CourseModule?> GetModuleByIdAsync(long moduleId, CancellationToken cancellationToken = default) =>
         await _context.CourseModules
             .Include(m => m.Topics.OrderBy(t => t.Order))
             .Include(m => m.Projects)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(m => m.CourseModuleId == moduleId, cancellationToken);
 
     public async Task<Topic?> GetTopicByIdAsync(long topicId, CancellationToken cancellationToken = default) =>
@@ -61,6 +65,7 @@ public class CurriculumRepository : ICurriculumRepository
             .Include(t => t.Exercises)
             .Include(t => t.CourseModule)
                 .ThenInclude(m => m!.LanguageTrack)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(t => t.TopicId == topicId, cancellationToken);
 
     public async Task<TopicProgress?> GetUserTopicProgressAsync(long userId, long topicId, CancellationToken cancellationToken = default) =>

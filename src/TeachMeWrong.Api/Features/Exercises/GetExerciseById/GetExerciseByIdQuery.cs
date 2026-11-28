@@ -5,7 +5,7 @@ using TeachMeWrong.Api.Services;
 
 namespace TeachMeWrong.Api.Features.Exercises.GetExerciseById;
 
-public sealed record GetExerciseByIdQuery(long Id) : IQuery<Exercise>;
+public sealed record GetExerciseByIdQuery(long Id, string Locale) : IQuery<Exercise>;
 
 public sealed class GetExerciseByIdQueryHandler : IRequestHandler<GetExerciseByIdQuery, Exercise>
 {
@@ -18,6 +18,6 @@ public sealed class GetExerciseByIdQueryHandler : IRequestHandler<GetExerciseByI
 
     public async Task<Exercise> Handle(GetExerciseByIdQuery request, CancellationToken cancellationToken)
     {
-        return await _service.GetExerciseByIdAsync(request.Id, cancellationToken);
+        return await _service.GetExerciseByIdAsync(request.Id, request.Locale, cancellationToken);
     }
 }

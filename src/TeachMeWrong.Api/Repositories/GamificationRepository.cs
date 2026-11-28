@@ -65,6 +65,7 @@ public class GamificationRepository : IGamificationRepository
             .Include(u => u.Achievements)
                 .ThenInclude(a => a.Achievement)
             .Include(u => u.TopicProgress)
+            .AsSplitQuery()
             .OrderByDescending(u => u.ExperiencePoints)
             .ThenByDescending(u => u.Achievements.Sum(a => a.Achievement != null ? a.Achievement.ExperienceReward : 0))
             .Take(top)
