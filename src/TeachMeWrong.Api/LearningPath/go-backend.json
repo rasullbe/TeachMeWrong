@@ -326,7 +326,7 @@
         { "order": 228, "title": "Пагинация и фильтрация" },
         { "order": 229, "title": "Сортировка и поиск" },
         { "order": 230, "title": "API Versioning" },
-        { "order": 231, "title": "OpenAPI и Swagger" },
+        { "order": 231, "title": "Swagger" },
         { "order": 232, "title": "Обработка ошибок API" },
         { "order": 233, "title": "CORS" },
         { "order": 234, "title": "WebSockets" },

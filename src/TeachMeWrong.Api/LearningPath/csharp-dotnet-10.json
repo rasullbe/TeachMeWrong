@@ -205,7 +205,7 @@
         { "order": 119, "title": "Logging и глобальная обработка исключений." },
         { "order": 120, "title": "DTO, Request и Response Models." },
         { "order": 121, "title": "REST API Design: пагинация, фильтрация и сортировка." },
-        { "order": 122, "title": "API Versioning и OpenAPI." },
+        { "order": 122, "title": "API Versioning и Swagger." },
         { "order": 123, "title": "CORS, Rate Limiting и защита API." },
         { "order": 124, "title": "Response Caching и Output Caching." },
         { "order": 125, "title": "Background Services и Health Checks." },

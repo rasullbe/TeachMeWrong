@@ -274,7 +274,7 @@
         { "order": 182, "title": "Работа с файлами и загрузками" },
         { "order": 183, "title": "Background Tasks" },
         { "order": 184, "title": "Асинхронные эндпоинты" },
-        { "order": 185, "title": "OpenAPI и Swagger" },
+        { "order": 185, "title": "Swagger" },
         { "order": 186, "title": "Пагинация и фильтрация" },
         { "order": 187, "title": "WebSockets" },
         { "order": 188, "title": "Server-Sent Events" },
