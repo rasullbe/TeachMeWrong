@@ -10,6 +10,10 @@ public class ProjectSubmissionConfiguration : IEntityTypeConfiguration<ProjectSu
         builder.HasKey(s => s.ProjectSubmissionId);
         builder.Property(s => s.Status).HasConversion<string>().HasMaxLength(50);
         builder.Property(s => s.RepositoryUrl).HasMaxLength(500);
+        builder.Property(s => s.Language).HasMaxLength(40);
+        builder.Property(s => s.SourceCode).HasMaxLength(200_000);
+        builder.Property(s => s.TestStdin).HasMaxLength(16_384);
+        builder.Property(s => s.ExpectedStdout).HasMaxLength(16_384);
 
         builder.HasOne(s => s.User)
             .WithMany(u => u.ProjectSubmissions)

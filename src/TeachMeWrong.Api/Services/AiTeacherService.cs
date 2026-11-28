@@ -140,7 +140,7 @@ public class AiTeacherService : IAiTeacherService
             return GenerationResult.FromLesson(
                 $"{topic.Title}: Comprehensive Guide & Analysis",
                 GenerateEditorialContent(topic),
-                AiOperationStatus.Succeeded);
+                AiOperationStatus.Failed);
         }
 
         try
@@ -196,7 +196,7 @@ public class AiTeacherService : IAiTeacherService
 
             return GenerationResult.FromText(
                 GenerateAdaptiveFallback(topic, studentQuery),
-                AiOperationStatus.Succeeded);
+                AiOperationStatus.Failed);
         }
 
         try
@@ -338,9 +338,10 @@ public class AiTeacherService : IAiTeacherService
     {
         var language = topic.CourseModule?.LanguageTrack?.Name ?? "Modern Development";
 
-        return $"[AI Teacher for {topic.Title}]\nRegarding: '{studentQuery}'\n\n" +
-               $"In the context of {language}, this concept revolves around proper encapsulation, predictable state management, and avoiding side effects. " +
-               "Always separate definitions from volatile mutations, inject dependencies explicitly, and verify boundary edge cases.";
+        return $"[Editorial fallback for {topic.Title}]\nQuestion: '{studentQuery}'\n\n" +
+               $"This answer was not generated or verified by an AI provider. In the context of {language}, focus on three ideas: " +
+               "define the concept in plain language, express the method as pseudocode, then translate it into syntax. " +
+               "Check state changes, boundary values, and error paths before calling the answer correct.";
     }
 
     private static string GenerateEditorialContent(Topic topic)
@@ -350,68 +351,51 @@ public class AiTeacherService : IAiTeacherService
         return $$"""
 # {{topic.Title}}
 
-## 1. Introduction & Learning Objectives
-This section explores the core mechanics of **{{topic.Title}}** within {{langName}}. 
-By the end of this module, you will be able to:
-- Explain the underlying operational semantics and memory model.
-- Apply idiomatic patterns while preserving strict adherence to SOLID.
-- Detect subtle bugs, resource leaks, and logical fallacies in real-world implementations.
+> Editorial fallback. This outline was not generated or verified by an AI provider. Treat it as a study skeleton, not a final answer.
 
-## 2. Theoretical Foundations & Syntax
-Understanding this topic requires looking beyond high-level syntax into compiler transformations and execution flows.
-{{topic.Description}}
+## 1. Objective and prerequisites
+Topic description: {{topic.Description}}
 
-## 3. Production Code Examples
-```csharp
-// Example demonstrating idiomatic structure and loose coupling
-public interface IProcessHandler<T>
-{
-    Task<string> ExecuteAsync(CancellationToken cancellationToken);
-}
+Before reading code, state the problem in plain language. Name the input, the desired result, and the constraint that makes the problem non-trivial.
 
-public sealed class StandardProcessHandler : IProcessHandler<string>
-{
-    public async Task<string> ExecuteAsync(CancellationToken cancellationToken)
-    {
-        await Task.Yield();
-        return "Execution verified.";
-    }
-}
+## 2. Concept before syntax
+Explain the idea without a programming language. A concept stays the same across {{langName}} and other ecosystems. Syntax is only one way to express that concept.
+
+Ask these questions first:
+- What state does the method read or change?
+- What invariant must remain true after each step?
+- Which failure is visible to the caller?
+
+## 3. Pseudocode
+Pseudocode is language-neutral and is not executable. It shows the order of steps before syntax details distract you.
+
+```text
+INPUT: value
+PRECONDITION: value is valid for this concept
+STEPS:
+  1. Check the precondition.
+  2. Transform the value according to the rule.
+  3. Preserve the invariant.
+  4. Return the result or a precise error.
 ```
 
-## 4. Practical Industry Applications
-In real-world architectures, this concept is applied in:
-- High-throughput ingestion pipelines requiring deterministic cleanup.
-- Domain services governed by clean dependency injection and interface segregation.
-- Fault-tolerant retry policies and resilient connection management.
+## 4. From pseudocode to syntax
+Only after the steps are clear, map them to the target language. Pay attention to types, error handling, and runtime constraints. Do not assume that a language feature fixes a flawed method.
 
-## 5. Common Traps, Pitfalls & Misconceptions
-- **Pitfall 1**: Mutating shared state across concurrent execution threads without appropriate memory barriers.
-- **Pitfall 2**: Suppressing exceptions or catching generic `Exception` types without contextual enrichment or rethrowing.
-- **Pitfall 3**: Failing to dispose unmanaged or asynchronous resources properly.
+## 5. Common misconceptions
+- A working example proves understanding. It proves only that one path ran.
+- A keyword or library call replaces reasoning. It does not replace a clear invariant.
+- Passing tests remove the need to explain the mistake. They only show that tested cases passed.
 
-## 6. TEACH ME WRONG Signature Challenge
-Below is a piece of code written by a fictional developer. It compiles, but contains a critical subtle architectural or logical flaw:
-```csharp
-// Can you spot what is wrong with this design?
-public class DataProcessor
-{
-    private static List<string> _history = new List<string>();
+## 6. Teach Me Wrong practice
+Use the published exercise for this topic. Identify one incorrect claim or misconception, write the correction, and explain the principle that makes the correction valid. A plausible sentence is not evidence of understanding.
 
-    public void Process(string item)
-    {
-        if (item != null)
-        {
-            _history.Add(item); // Hint: Examine static state and concurrency
-        }
-    }
-}
-```
-
-## 7. Self-Check & Verification
-Before proceeding to the AI Examiner verification, answer these questions:
-1. Why does the use of static shared collections violate thread safety and loose coupling?
-2. How would you refactor the above class using Dependency Injection and an interface?
+## 7. Self-check
+Answer without looking at notes:
+1. What was the mistaken claim?
+2. What is the corrected version?
+3. Which principle confirms the correction?
+4. Which boundary case would expose the original error?
 """;
     }
 

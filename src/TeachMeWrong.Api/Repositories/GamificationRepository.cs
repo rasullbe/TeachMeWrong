@@ -41,13 +41,32 @@ public class GamificationRepository : IGamificationRepository
         await _context.UserAchievements.AddAsync(userAchievement, cancellationToken);
     }
 
+    public async Task<bool> HasExperienceAwardAsync(
+        long userId,
+        ExperienceAwardSource sourceType,
+        long sourceId,
+        CancellationToken cancellationToken = default) =>
+        await _context.ExperienceAwards
+            .AnyAsync(
+                award => award.UserId == userId &&
+                         award.SourceType == sourceType &&
+                         award.SourceId == sourceId,
+                cancellationToken);
+
+    public async Task AwardExperienceAsync(ExperienceAward award, CancellationToken cancellationToken = default)
+    {
+        award.AwardedAt = DateTimeOffset.UtcNow;
+        await _context.ExperienceAwards.AddAsync(award, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<User>> GetLeaderboardAsync(int top = 20, CancellationToken cancellationToken = default) =>
         await _context.Users
             .Where(u => u.IsActive)
             .Include(u => u.Achievements)
                 .ThenInclude(a => a.Achievement)
             .Include(u => u.TopicProgress)
-            .OrderByDescending(u => u.Achievements.Sum(a => a.Achievement != null ? a.Achievement.ExperienceReward : 0))
+            .OrderByDescending(u => u.ExperiencePoints)
+            .ThenByDescending(u => u.Achievements.Sum(a => a.Achievement != null ? a.Achievement.ExperienceReward : 0))
             .Take(top)
             .AsNoTracking()
             .ToListAsync(cancellationToken);

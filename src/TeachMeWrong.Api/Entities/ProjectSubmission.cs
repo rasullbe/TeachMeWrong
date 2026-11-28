@@ -9,6 +9,11 @@ public class ProjectSubmission
     public ProjectSubmissionStatus Status { get; set; } = ProjectSubmissionStatus.Submitted;
     public string? RepositoryUrl { get; set; }
     public string? ArchiveStorageKey { get; set; }
+    public string? Language { get; set; }
+    public string? SourceCode { get; set; }
+    public string? TestStdin { get; set; }
+    public string? ExpectedStdout { get; set; }
+    public int TimeoutMs { get; set; } = 10_000;
     public DateTimeOffset SubmittedAt { get; set; }
     public LearningProject? LearningProject { get; set; }
     public User? User { get; set; }

@@ -10,6 +10,11 @@ public class AutomatedCheckRunConfiguration : IEntityTypeConfiguration<Automated
         builder.HasKey(r => r.AutomatedCheckRunId);
         builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(50);
 
+        builder.HasOne<CodeExecutionRun>()
+            .WithMany()
+            .HasForeignKey(r => r.CodeExecutionRunId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         builder.HasMany(r => r.Results)
             .WithOne(res => res.AutomatedCheckRun)
             .HasForeignKey(res => res.AutomatedCheckRunId)

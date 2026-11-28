@@ -8,6 +8,7 @@ using TeachMeWrong.Api.Features.Projects.GetProjectById;
 using TeachMeWrong.Api.Features.Projects.GetProjectsByModule;
 using TeachMeWrong.Api.Features.Projects.GetSubmission;
 using TeachMeWrong.Api.Features.Projects.SubmitProject;
+using TeachMeWrong.Api.Features.Projects.SubmitProjectCode;
 using TeachMeWrong.Api.Services;
 
 namespace TeachMeWrong.Api.Controllers;
@@ -44,6 +45,16 @@ public class ProjectsController : ApiControllerBase
             new SubmitProjectCommand(id, TryGetUserId() ?? 0, repositoryUrl),
             cancellationToken,
             "Project submitted and evaluated by multi-stage pipeline.");
+
+    [HttpPost("{id:long}/submit-code")]
+    public Task<ActionResult<ApiResponse<ProjectSubmission>>> SubmitProjectCode(
+        long id,
+        [FromBody] ProjectCodeSubmissionDto code,
+        CancellationToken cancellationToken) =>
+        ExecuteAsync(
+            new SubmitProjectCodeCommand(id, TryGetUserId() ?? 0, code),
+            cancellationToken,
+            "Project code submitted; automated checks were attempted.");
 
     [HttpGet("submissions/{submissionId:long}")]
     public Task<ActionResult<ApiResponse<ProjectSubmission>>> GetSubmission(

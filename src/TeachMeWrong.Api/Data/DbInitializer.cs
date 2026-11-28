@@ -7,6 +7,13 @@ namespace TeachMeWrong.Api.Data;
 
 public static class DbInitializer
 {
+    private const string LegacyExercisePromptPrefix = "Analyze the provided explanation and code for ";
+
+    private static string BuildExercisePrompt(string topicTitle) =>
+        $"Using the lesson material and objectives for {topicTitle}, identify one concrete incorrect claim or common misconception. " +
+        "State the mistaken claim, explain why it is wrong, give a corrected version, and name the principle that confirms the correction. " +
+        "Answer format: 1. Mistake. 2. Correction. 3. Why it matters.";
+
     public static async Task SeedAsync(
         AppDbContext db,
         ILogger logger,
@@ -139,6 +146,11 @@ Consolidate reviews from the AI Teacher, AI Examiner, and Automated Sandbox Chec
         }
 
         // 3. Seed Default Rubrics
+        long? exerciseRubricId = await db.Rubrics
+            .Where(r => r.TargetType == AssessmentTargetType.Exercise && r.IsActive)
+            .Select(r => (long?)r.RubricId)
+            .FirstOrDefaultAsync(cancellationToken);
+
         if (!await db.Rubrics.AnyAsync(cancellationToken))
         {
             var exerciseRubric = new Rubric
@@ -172,6 +184,7 @@ Consolidate reviews from the AI Teacher, AI Examiner, and Automated Sandbox Chec
 
             await db.Rubrics.AddRangeAsync([exerciseRubric, projectRubric], cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
+            exerciseRubricId = exerciseRubric.RubricId;
             logger.LogInformation("Seeded standard rubrics.");
         }
 
@@ -258,12 +271,14 @@ Consolidate reviews from the AI Teacher, AI Examiner, and Automated Sandbox Chec
                                     Description = $"Master key concepts and avoid pitfalls in {t.Title}"
                                 });
 
-                                // Add a default Teach Me Wrong exercise
+                                // Add a default Teach Me Wrong exercise. The prompt asks for a real mistake,
+                                // correction, and principle without inventing a flawed snippet that does not exist.
                                 topic.Exercises.Add(new Exercise
                                 {
                                     Order = 1,
                                     Title = $"Detect Flaw in {t.Title}",
-                                    Prompt = $"Analyze the provided explanation and code for {t.Title}. Identify the deliberate flaw, explain why it leads to incorrect runtime behavior, and provide the correct implementation.",
+                                    Prompt = BuildExercisePrompt(t.Title),
+                                    RubricId = exerciseRubricId,
                                     Type = ExerciseType.ErrorDetection,
                                     Difficulty = 1,
                                     MaximumScore = 100,
@@ -303,6 +318,24 @@ Consolidate reviews from the AI Teacher, AI Examiner, and Automated Sandbox Chec
             {
                 logger.LogWarning(ex, "Failed to auto-seed tracks from JSON catalog.");
             }
+        }
+
+        // Repair only the known legacy prompt. Authored exercises are never overwritten.
+        var legacyExercises = await db.Exercises
+            .Where(e => e.Prompt.StartsWith(LegacyExercisePromptPrefix))
+            .Include(e => e.Topic)
+            .ToListAsync(cancellationToken);
+
+        if (legacyExercises.Count > 0)
+        {
+            foreach (var exercise in legacyExercises)
+            {
+                exercise.Prompt = BuildExercisePrompt(exercise.Topic?.Title ?? "this topic");
+                exercise.RubricId ??= exerciseRubricId;
+            }
+
+            await db.SaveChangesAsync(cancellationToken);
+            logger.LogInformation("Updated {Count} legacy exercise prompts.", legacyExercises.Count);
         }
     }
 }

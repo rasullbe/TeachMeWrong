@@ -124,7 +124,13 @@ public class AiExaminerService : IAiExaminerService
 
         if (evaluation.Assessment.Passed)
         {
-            await _gamificationService.AwardExperienceAsync(attempt.UserId, 50, cancellationToken);
+            await _gamificationService.AwardExperienceAsync(
+                attempt.UserId,
+                50,
+                ExperienceAwardSource.ExerciseAssessment,
+                attempt.ExerciseAttemptId,
+                "Passed exercise assessment",
+                cancellationToken);
             await _gamificationService.CheckAndAwardAchievementsAsync(attempt.UserId, cancellationToken);
         }
 
@@ -179,7 +185,7 @@ public class AiExaminerService : IAiExaminerService
 
             return EvaluationResult.FromFallback(
                 EvaluateResponseAgainstRubric(attempt, exercise, activePrompt?.AiPromptVersionId, criteria),
-                AiOperationStatus.Succeeded);
+                AiOperationStatus.Failed);
         }
 
         try

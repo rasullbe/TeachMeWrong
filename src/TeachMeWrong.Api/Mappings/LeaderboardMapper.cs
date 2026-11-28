@@ -10,7 +10,8 @@ public static class LeaderboardMapper
         UserId = user.UserId,
         FirstName = user.FirstName,
         LastName = user.LastName,
-        TotalExperience = user.Achievements.Sum(a => a.Achievement?.ExperienceReward ?? 0),
+        // ExperiencePoints is the authoritative persisted total (includes achievement rewards).
+        TotalExperience = user.ExperiencePoints,
         AchievementsCount = user.Achievements.Count,
         TopicsCompleted = user.TopicProgress.Count(p => p.Status == LearningProgressStatus.Mastered)
     };

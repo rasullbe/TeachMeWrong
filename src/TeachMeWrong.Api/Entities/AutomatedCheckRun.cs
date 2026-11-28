@@ -7,6 +7,7 @@ public class AutomatedCheckRun
     public ReviewStatus Status { get; set; } = ReviewStatus.Pending;
     public bool? BuildPassed { get; set; }
     public bool? TestsPassed { get; set; }
+    public long? CodeExecutionRunId { get; set; }
     public string? ExecutionLogStorageKey { get; set; }
     public DateTimeOffset StartedAt { get; set; }
     public DateTimeOffset? CompletedAt { get; set; }

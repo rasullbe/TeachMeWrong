@@ -1,4 +1,5 @@
 using System.Net;
+using TeachMeWrong.Api.Dtos;
 using TeachMeWrong.Api.Entities;
 using TeachMeWrong.Api.Exceptions;
 using TeachMeWrong.Api.Repositories;
@@ -63,6 +64,43 @@ public class ProjectService : IProjectService
             SubmittedAt = DateTimeOffset.UtcNow
         };
 
+        return await PersistAndEvaluateAsync(submission, cancellationToken);
+    }
+
+    public async Task<ProjectSubmission> SubmitProjectWithCodeAsync(
+        long projectId,
+        long userId,
+        ProjectCodeSubmissionDto code,
+        CancellationToken cancellationToken = default)
+    {
+        if (code == null || string.IsNullOrWhiteSpace(code.Language) || string.IsNullOrWhiteSpace(code.Code))
+        {
+            throw new ValidationException("Language and source code are required for automated project checks.");
+        }
+
+        // Same publication/visibility rules as a repository submission.
+        await GetProjectDetailsAsync(projectId, cancellationToken);
+
+        var submission = new ProjectSubmission
+        {
+            LearningProjectId = projectId,
+            UserId = userId,
+            Language = code.Language.Trim().ToLowerInvariant(),
+            SourceCode = code.Code,
+            TestStdin = code.TestStdin,
+            ExpectedStdout = code.ExpectedStdout,
+            TimeoutMs = code.TimeoutMs,
+            Status = ProjectSubmissionStatus.Submitted,
+            SubmittedAt = DateTimeOffset.UtcNow
+        };
+
+        return await PersistAndEvaluateAsync(submission, cancellationToken);
+    }
+
+    private async Task<ProjectSubmission> PersistAndEvaluateAsync(
+        ProjectSubmission submission,
+        CancellationToken cancellationToken)
+    {
         var savedSubmission = await _projectRepository.SaveSubmissionAsync(submission, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

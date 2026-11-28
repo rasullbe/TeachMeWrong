@@ -4,7 +4,13 @@ namespace TeachMeWrong.Api.Services;
 
 public interface IGamificationService
 {
-    Task AwardExperienceAsync(long userId, int experiencePoints, CancellationToken cancellationToken = default);
+    Task AwardExperienceAsync(
+        long userId,
+        int experiencePoints,
+        ExperienceAwardSource sourceType,
+        long sourceId,
+        string reason,
+        CancellationToken cancellationToken = default);
     Task CheckAndAwardAchievementsAsync(long userId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Achievement>> GetAllAchievementsAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<UserAchievement>> GetUserAchievementsAsync(long userId, CancellationToken cancellationToken = default);
