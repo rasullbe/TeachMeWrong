@@ -7,28 +7,35 @@ Instead of memorizing correct answers, learners find mistakes in explanations
 and code, fix them, and explain why they are wrong, then prove their skills on
 real projects.
 
-**Status:** concept stage. API scaffold exists; no product features yet.
+## Repository layout
+
+- `src/TeachMeWrong.Api`: ASP.NET Core API, PostgreSQL persistence, auth, curriculum, exercises, AI teacher/examiner, projects, gamification, admin.
+- `src/TeachMeWrong.Executor`: separate code execution service with Docker sandbox and explicit opt-in local development runner.
+- `tests/TeachMeWrong.Executor.Tests`: execution runner tests.
+- `docs/CODE_EXECUTION.md`: execution architecture, modes, limits, verification, and external dependencies.
+
+The web client is a separate repository: `D:\Coding\TeachMeWrong.Web`.
+
+Generated files (`bin/`, `obj/`, `.vs/`) and local `appsettings.Secrets.json` files stay local and are gitignored.
 
 ## Core idea
 
-- **Curated curriculum.** Topics, order, prerequisites and mastery criteria are
-  defined by people. AI works inside the curriculum and never changes it.
-- **AI Teacher.** Generates learning material for the current topic, adapted to
-  what the learner has already completed, following strict prompt rules.
-- **Teach Me Wrong challenges.** Statements and code with deliberate mistakes.
-  The learner finds the error and explains it.
-- **AI Examiner.** A separate AI that evaluates answers against criteria and
-  returns structured feedback.
-- **Project review.** Practical projects are reviewed by both AIs, backed by
-  automated checks, ending in one combined verdict.
+- Curated curriculum. Topics, order, prerequisites, and mastery criteria are defined by people. AI works inside the curriculum and never changes it.
+- AI Teacher. Generates learning material for the current topic, adapted to completed work, following strict prompt rules.
+- Teach Me Wrong challenges. Statements and code with deliberate mistakes. The learner finds the error and explains it.
+- AI Examiner. A separate AI evaluates answers against criteria and returns structured feedback.
+- Project review. Practical projects pass automated checks and AI review before any verdict or credit is awarded.
+- Isolated execution. Learner code runs outside the API process. Every execution is persisted and tied to the authenticated user.
 
-## Repository layout
+See [docs/CODE_EXECUTION.md](docs/CODE_EXECUTION.md) before enabling execution locally or in production.
 
-    TeachMeWrong.slnx            solution
-    src/TeachMeWrong.Api/        ASP.NET Core API scaffold
+## Local run
 
-Generated files (`bin/`, `obj/`, `.vs/`) stay local and are gitignored.
-Docs, tests, scripts and GitHub templates were intentionally removed.
+```powershell
+powershell -ExecutionPolicy Bypass -File D:\Coding\TeachMeWrong\run-local.ps1 -OpenBrowser
+```
+
+The script builds both backends, checks frontend types, then starts executor (`5169`), API (`5015`), and web (`5173`). The local API secrets use `Search Path=tmw_dev`, so migrations write to a separate schema and the original `public` schema data stays untouched. Add or change `CodeExecutor:SharedSecret` in both ignored secrets files if execution returns `401`.
 
 ## License
 

@@ -22,6 +22,46 @@ namespace TeachMeWrong.Api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("TeachMeWrong.Api.Entities.AccountToken", b =>
+                {
+                    b.Property<long>("AccountTokenId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("AccountTokenId"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("TokenType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTimeOffset?>("UsedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("AccountTokenId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "TokenType", "ExpiresAt");
+
+                    b.ToTable("AccountTokens");
+                });
+
             modelBuilder.Entity("TeachMeWrong.Api.Entities.Achievement", b =>
                 {
                     b.Property<long>("AchievementId")
@@ -300,6 +340,9 @@ namespace TeachMeWrong.Api.Migrations
                     b.Property<bool?>("BuildPassed")
                         .HasColumnType("boolean");
 
+                    b.Property<long?>("CodeExecutionRunId")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTimeOffset?>("CompletedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -322,9 +365,82 @@ namespace TeachMeWrong.Api.Migrations
 
                     b.HasKey("AutomatedCheckRunId");
 
+                    b.HasIndex("CodeExecutionRunId");
+
                     b.HasIndex("ProjectSubmissionId");
 
                     b.ToTable("AutomatedCheckRuns");
+                });
+
+            modelBuilder.Entity("TeachMeWrong.Api.Entities.CodeExecutionRun", b =>
+                {
+                    b.Property<long>("CodeExecutionRunId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("CodeExecutionRunId"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasMaxLength(4096)
+                        .HasColumnType("character varying(4096)");
+
+                    b.Property<long>("DurationMs")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("ExitCode")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Runner")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Stderr")
+                        .IsRequired()
+                        .HasMaxLength(131072)
+                        .HasColumnType("character varying(131072)");
+
+                    b.Property<string>("Stdin")
+                        .HasMaxLength(16384)
+                        .HasColumnType("character varying(16384)");
+
+                    b.Property<string>("Stdout")
+                        .IsRequired()
+                        .HasMaxLength(131072)
+                        .HasColumnType("character varying(131072)");
+
+                    b.Property<int>("TimeoutMs")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("CodeExecutionRunId");
+
+                    b.HasIndex("UserId", "RequestedAt");
+
+                    b.ToTable("CodeExecutionRuns");
                 });
 
             modelBuilder.Entity("TeachMeWrong.Api.Entities.CourseModule", b =>
@@ -487,6 +603,44 @@ namespace TeachMeWrong.Api.Migrations
                     b.ToTable("ExerciseAttempts");
                 });
 
+            modelBuilder.Entity("TeachMeWrong.Api.Entities.ExperienceAward", b =>
+                {
+                    b.Property<long>("ExperienceAwardId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("ExperienceAwardId"));
+
+                    b.Property<DateTimeOffset>("AwardedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<long>("SourceId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("SourceType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("ExperienceAwardId");
+
+                    b.HasIndex("UserId", "SourceType", "SourceId")
+                        .IsUnique();
+
+                    b.ToTable("ExperienceAwards");
+                });
+
             modelBuilder.Entity("TeachMeWrong.Api.Entities.FinalCriterionResult", b =>
                 {
                     b.Property<long>("FinalCriterionResultId")
@@ -552,6 +706,49 @@ namespace TeachMeWrong.Api.Migrations
                     b.HasIndex("ProjectSubmissionId");
 
                     b.ToTable("FinalProjectEvaluations");
+                });
+
+            modelBuilder.Entity("TeachMeWrong.Api.Entities.Friendship", b =>
+                {
+                    b.Property<long>("FriendshipId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("FriendshipId"));
+
+                    b.Property<long>("AddresseeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("HighUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("LowUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("RequesterId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset?>("RespondedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("FriendshipId");
+
+                    b.HasIndex("AddresseeId", "Status");
+
+                    b.HasIndex("LowUserId", "HighUserId")
+                        .IsUnique();
+
+                    b.HasIndex("RequesterId", "Status");
+
+                    b.ToTable("Friendships");
                 });
 
             modelBuilder.Entity("TeachMeWrong.Api.Entities.GlobalAiUsage", b =>
@@ -877,12 +1074,24 @@ namespace TeachMeWrong.Api.Migrations
                     b.Property<string>("ArchiveStorageKey")
                         .HasColumnType("text");
 
+                    b.Property<string>("ExpectedStdout")
+                        .HasMaxLength(16384)
+                        .HasColumnType("character varying(16384)");
+
+                    b.Property<string>("Language")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.Property<long>("LearningProjectId")
                         .HasColumnType("bigint");
 
                     b.Property<string>("RepositoryUrl")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<string>("SourceCode")
+                        .HasMaxLength(200000)
+                        .HasColumnType("character varying(200000)");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -894,6 +1103,13 @@ namespace TeachMeWrong.Api.Migrations
 
                     b.Property<DateTimeOffset>("SubmittedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TestStdin")
+                        .HasMaxLength(16384)
+                        .HasColumnType("character varying(16384)");
+
+                    b.Property<int>("TimeoutMs")
+                        .HasColumnType("integer");
 
                     b.Property<long>("UserId")
                         .HasColumnType("bigint");
@@ -1124,6 +1340,16 @@ namespace TeachMeWrong.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("UserId"));
 
+                    b.Property<bool>("AchievementNotificationsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AllowFriendRequests")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Bio")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1132,10 +1358,22 @@ namespace TeachMeWrong.Api.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<bool>("EmailNotificationsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("EmailVerifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ExperiencePoints")
+                        .HasColumnType("integer");
+
                     b.Property<string>("FirstName")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("FriendRequestNotificationsEnabled")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
@@ -1152,10 +1390,16 @@ namespace TeachMeWrong.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<bool>("ProfileIsPublic")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
+
+                    b.Property<bool>("ShowEmailToFriends")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("TokenVersion")
                         .HasColumnType("integer");
@@ -1227,6 +1471,41 @@ namespace TeachMeWrong.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("UserAiUsagesDaily");
+                });
+
+            modelBuilder.Entity("TeachMeWrong.Api.Entities.UserLearningDirection", b =>
+                {
+                    b.Property<long>("UserLearningDirectionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("UserLearningDirectionId"));
+
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("UserLearningDirectionId");
+
+                    b.HasIndex("UserId", "Direction")
+                        .IsUnique();
+
+                    b.ToTable("UserLearningDirections");
+                });
+
+            modelBuilder.Entity("TeachMeWrong.Api.Entities.AccountToken", b =>
+                {
+                    b.HasOne("TeachMeWrong.Api.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("TeachMeWrong.Api.Entities.AdminAuditLog", b =>
@@ -1309,6 +1588,11 @@ namespace TeachMeWrong.Api.Migrations
 
             modelBuilder.Entity("TeachMeWrong.Api.Entities.AutomatedCheckRun", b =>
                 {
+                    b.HasOne("TeachMeWrong.Api.Entities.CodeExecutionRun", null)
+                        .WithMany()
+                        .HasForeignKey("CodeExecutionRunId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("TeachMeWrong.Api.Entities.ProjectSubmission", "ProjectSubmission")
                         .WithMany("AutomatedCheckRuns")
                         .HasForeignKey("ProjectSubmissionId")
@@ -1316,6 +1600,17 @@ namespace TeachMeWrong.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("ProjectSubmission");
+                });
+
+            modelBuilder.Entity("TeachMeWrong.Api.Entities.CodeExecutionRun", b =>
+                {
+                    b.HasOne("TeachMeWrong.Api.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("TeachMeWrong.Api.Entities.CourseModule", b =>
@@ -1384,6 +1679,17 @@ namespace TeachMeWrong.Api.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("TeachMeWrong.Api.Entities.ExperienceAward", b =>
+                {
+                    b.HasOne("TeachMeWrong.Api.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("TeachMeWrong.Api.Entities.FinalCriterionResult", b =>
                 {
                     b.HasOne("TeachMeWrong.Api.Entities.FinalProjectEvaluation", "FinalProjectEvaluation")
@@ -1419,6 +1725,25 @@ namespace TeachMeWrong.Api.Migrations
                     b.Navigation("FinalEvaluatorPromptVersion");
 
                     b.Navigation("ProjectSubmission");
+                });
+
+            modelBuilder.Entity("TeachMeWrong.Api.Entities.Friendship", b =>
+                {
+                    b.HasOne("TeachMeWrong.Api.Entities.User", "Addressee")
+                        .WithMany()
+                        .HasForeignKey("AddresseeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TeachMeWrong.Api.Entities.User", "Requester")
+                        .WithMany()
+                        .HasForeignKey("RequesterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Addressee");
+
+                    b.Navigation("Requester");
                 });
 
             modelBuilder.Entity("TeachMeWrong.Api.Entities.LearningProject", b =>
@@ -1629,6 +1954,17 @@ namespace TeachMeWrong.Api.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("TeachMeWrong.Api.Entities.UserLearningDirection", b =>
+                {
+                    b.HasOne("TeachMeWrong.Api.Entities.User", "User")
+                        .WithMany("LearningDirections")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("TeachMeWrong.Api.Entities.Achievement", b =>
                 {
                     b.Navigation("Users");
@@ -1723,6 +2059,8 @@ namespace TeachMeWrong.Api.Migrations
                     b.Navigation("Achievements");
 
                     b.Navigation("ExerciseAttempts");
+
+                    b.Navigation("LearningDirections");
 
                     b.Navigation("ProjectSubmissions");
 
