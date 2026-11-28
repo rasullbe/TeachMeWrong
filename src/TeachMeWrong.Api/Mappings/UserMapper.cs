@@ -13,7 +13,20 @@ public static class UserMapper
         Role = user.Role,
         IsActive = user.IsActive,
         CreatedAt = user.CreatedAt,
-        LastLoginAt = user.LastLoginAt
+        LastLoginAt = user.LastLoginAt,
+        EmailVerifiedAt = user.EmailVerifiedAt,
+        ExperiencePoints = user.ExperiencePoints,
+        Bio = user.Bio,
+        LearningDirections = user.LearningDirections
+            .Select(d => d.Direction)
+            .OrderBy(d => d, StringComparer.OrdinalIgnoreCase)
+            .ToList(),
+        ProfileIsPublic = user.ProfileIsPublic,
+        ShowEmailToFriends = user.ShowEmailToFriends,
+        AllowFriendRequests = user.AllowFriendRequests,
+        EmailNotificationsEnabled = user.EmailNotificationsEnabled,
+        AchievementNotificationsEnabled = user.AchievementNotificationsEnabled,
+        FriendRequestNotificationsEnabled = user.FriendRequestNotificationsEnabled
     };
 
     public static AuthResponseDto ToAuthResponseDto(
@@ -27,6 +40,8 @@ public static class UserMapper
             Email = user.Email,
             FirstName = user.FirstName,
             LastName = user.LastName,
-            Role = user.Role
+            Role = user.Role,
+            ExperiencePoints = user.ExperiencePoints,
+            EmailVerifiedAt = user.EmailVerifiedAt
         };
 }

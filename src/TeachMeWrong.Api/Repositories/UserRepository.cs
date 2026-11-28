@@ -10,6 +10,11 @@ public class UserRepository : Repository<User>, IUserRepository
     {
     }
 
+    public override async Task<User?> GetByIdAsync(long id, CancellationToken cancellationToken = default) =>
+        await DbSet
+            .Include(u => u.LearningDirections)
+            .FirstOrDefaultAsync(u => u.UserId == id, cancellationToken);
+
     public async Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken = default) =>
         await DbSet.FirstOrDefaultAsync(u => u.Email.ToLower() == email.ToLower(), cancellationToken);
 
@@ -22,6 +27,8 @@ public class UserRepository : Repository<User>, IUserRepository
                 .ThenInclude(p => p.Topic)
             .Include(u => u.ExerciseAttempts)
             .Include(u => u.ProjectSubmissions)
+                .ThenInclude(s => s.FinalEvaluations)
+            .Include(u => u.LearningDirections)
             .FirstOrDefaultAsync(u => u.UserId == userId, cancellationToken);
 
     public async Task<User?> GetUserWithAchievementsAsync(long userId, CancellationToken cancellationToken = default) =>

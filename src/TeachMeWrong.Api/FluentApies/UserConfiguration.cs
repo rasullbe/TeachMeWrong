@@ -32,6 +32,8 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .IsRequired()
             .HasMaxLength(50);
 
+        builder.Property(u => u.Bio).HasMaxLength(500);
+
         builder.HasIndex(u => u.Role);
         builder.HasIndex(u => u.IsActive);
     }

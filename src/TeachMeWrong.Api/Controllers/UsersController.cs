@@ -4,8 +4,10 @@ using Microsoft.AspNetCore.Mvc;
 using TeachMeWrong.Api.Constants;
 using TeachMeWrong.Api.Dtos;
 using TeachMeWrong.Api.Features.Users.GetAllUsers;
+using TeachMeWrong.Api.Features.Users.GetMySettings;
 using TeachMeWrong.Api.Features.Users.GetUserById;
 using TeachMeWrong.Api.Features.Users.SetUserActiveStatus;
+using TeachMeWrong.Api.Features.Users.UpdateMySettings;
 using TeachMeWrong.Api.Features.Users.UpdateUser;
 using TeachMeWrong.Api.Services;
 
@@ -19,6 +21,16 @@ public class UsersController : ApiControllerBase
         : base(sender, currentUser)
     {
     }
+
+    [HttpGet("me/settings")]
+    public Task<ActionResult<ApiResponse<UserSettingsDto>>> GetMySettings(CancellationToken cancellationToken) =>
+        ExecuteAsync(new GetMySettingsQuery(), cancellationToken);
+
+    [HttpPut("me/settings")]
+    public Task<ActionResult<ApiResponse<UserSettingsDto>>> UpdateMySettings(
+        [FromBody] UserSettingsDto dto,
+        CancellationToken cancellationToken) =>
+        ExecuteAsync(new UpdateMySettingsCommand(dto), cancellationToken, "Settings saved.");
 
     [HttpGet("{id:long}")]
     public Task<ActionResult<ApiResponse<UserGetDto>>> GetById(
