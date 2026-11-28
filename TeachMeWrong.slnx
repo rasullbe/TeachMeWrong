@@ -1,5 +1,10 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/TeachMeWrong.Api/TeachMeWrong.Api.csproj" />
+    <Project Path="src/TeachMeWrong.Executor/TeachMeWrong.Executor.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TeachMeWrong.Api.Tests/TeachMeWrong.Api.Tests.csproj" />
+    <Project Path="tests/TeachMeWrong.Executor.Tests/TeachMeWrong.Executor.Tests.csproj" />
   </Folder>
 </Solution>
