@@ -10,6 +10,9 @@ public class ProjectRequirement
     public bool IsCritical { get; set; }
 
     [Required]
+    public string Title { get; set; } = string.Empty;
+
+    [Required]
     public string Description { get; set; } = string.Empty;
 
     public LearningProject? LearningProject { get; set; }

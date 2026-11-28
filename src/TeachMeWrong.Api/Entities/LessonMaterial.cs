@@ -9,6 +9,9 @@ public class LessonMaterial
     public long? UserId { get; set; }
     public long? TeacherPromptVersionId { get; set; }
     public int Version { get; set; } = 1;
+
+    [Required]
+    public string Title { get; set; } = string.Empty;
     public LessonMaterialStatus Status { get; set; } = LessonMaterialStatus.Draft;
 
     [Required]

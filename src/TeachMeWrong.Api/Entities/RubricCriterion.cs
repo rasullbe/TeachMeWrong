@@ -14,8 +14,11 @@ public class RubricCriterion
     [Required]
     public string Description { get; set; } = string.Empty;
 
-    [Range(0, 100)]
+    [Range(0, 1)]
     public decimal Weight { get; set; }
+
+    [Range(0, 100)]
+    public decimal MaxScore { get; set; }
 
     public bool IsCritical { get; set; }
     public Rubric? Rubric { get; set; }

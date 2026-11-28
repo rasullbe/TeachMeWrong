@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace TeachMeWrong.Api.LearningPath;
 
-public sealed class LearningPathCatalog
+public sealed class LearningPathCatalog : ILearningPathCatalog
 {
     private readonly IReadOnlyList<LearningPath> _learningPaths;
 

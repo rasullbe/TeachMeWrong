@@ -63,6 +63,8 @@ deploy/search.ai.env
 deploy/*.secrets.env
 secrets.json
 appsettings.*.local.json
+appsettings.Production.json
+appsettings.Staging.json
 
 # Single consolidated secrets file (keep the *.example.json template committed)
 appsettings.Secrets.json
