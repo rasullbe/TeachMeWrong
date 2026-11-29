@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "TeachMeWrong.Executor": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:61548;http://localhost:61549"
+    }
+  }
+}

@@ -105,9 +105,9 @@ public class AiTeacherService : IAiTeacherService
             Locale = locale,
             Title = generation.Title,
             Content = generation.Content,
-            Status = generation.Status == AiOperationStatus.Succeeded
-                ? LessonMaterialStatus.Draft
-                : LessonMaterialStatus.Failed,
+            // Editorial fallbacks are visible drafts with an explicit notice. Hiding them as
+            // Failed would leave the learner with no lesson when the provider is unavailable.
+            Status = LessonMaterialStatus.Draft,
             CreatedAt = DateTimeOffset.UtcNow
         };
 

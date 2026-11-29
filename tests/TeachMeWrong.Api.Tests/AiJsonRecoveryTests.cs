@@ -38,6 +38,27 @@ public class AiJsonRecoveryTests
     }
 
     [Fact]
+    public void DeserializeObject_IgnoresProviderProseAfterJson()
+    {
+        const string text = "{\"title\":\"Lesson\",\"content\":\"Body\"}\nHere is the lesson you asked for.";
+
+        var payload = AiJsonRecovery.DeserializeObject<LessonPayload>(text, Options, "Test");
+
+        Assert.Equal("Lesson", payload.Title);
+        Assert.Equal("Body", payload.Content);
+    }
+
+    [Fact]
+    public void DeserializeObject_RepairsRawNewlinesAndIgnoresTrailingProse()
+    {
+        const string text = "{\"title\":\"Lesson\",\"content\":\"Line one\nLine two\"}\nHope this helps.";
+
+        var payload = AiJsonRecovery.DeserializeObject<LessonPayload>(text, Options, "Test");
+
+        Assert.Equal("Line one\nLine two", payload.Content);
+    }
+
+    [Fact]
     public void DeserializeObject_RejectsTextWithoutObject()
     {
         Assert.Throws<InvalidOperationException>(() =>

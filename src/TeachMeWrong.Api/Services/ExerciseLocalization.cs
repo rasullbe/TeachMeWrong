@@ -128,7 +128,7 @@ public static class ExerciseLocalization
         locale switch
         {
             "uz" => $"Yodlangan iboralarga tayanmasdan, rasmiy «{module}» modulidagi «{topic}» mavzusini {version} va {stack} uchun tushuntiring. " +
-                    "Bu mavzuning aniq chegarasini faqat shu mavzugacha kiritilgan tushunchalar bilan ko‘rsating. Keyingi mavzularni tushuntirmang va ularga tayanmang. " +
+                    "Bu mavzuning aniq chegarasini faqat shu mavzugacha kiritilgan tushunchalar bilan ko‘rsating. Boshqa mavzularni tushuntirmang va ularga tayanmang. " +
                     "So‘ng tushuntirishingiz qaysi tushunmovchilikning oldini olishini ayting. " +
                     "Ma’no aniq bo‘lsa, ekvivalent iboralar to‘g‘ri hisoblanadi.",
             "en" => $"Without relying on memorized wording, explain '{topic}' from the official module '{module}' " +

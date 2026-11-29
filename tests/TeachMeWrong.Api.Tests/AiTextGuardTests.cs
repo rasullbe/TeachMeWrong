@@ -31,4 +31,26 @@ public class AiTextGuardTests
     {
         Assert.Equal("Привет", AiTextGuard.Normalize("Привет", "ru"));
     }
+
+    [Theory]
+    [InlineData("en", "## Next topic\nWe will cover closures later.", "What is a variable?")]
+    [InlineData("uz", "## Keyingi mavzu\nKeyinchalik closurelarni o'rganamiz.", "O'zgaruvchi nima?")]
+    [InlineData("ru", "## Следующая тема\nПозже мы изучим замыкания.", "Что такое переменная?")]
+    public void Normalize_RemovesProviderWrittenFutureTopicSections(string locale, string futureText, string allowedText)
+    {
+        var result = AiTextGuard.Normalize($"# Lesson\n\n{allowedText}\n\n{futureText}", locale);
+
+        Assert.Contains(allowedText, result);
+        Assert.DoesNotContain("Next topic", result, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Keyingi mavzu", result, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Следующая тема", result, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void StripFutureTopicText_KeepsCurrentTopicContent()
+    {
+        const string content = "# Variables\n\nA variable stores a value.\n\n## Practice stage\n\nOpen Practice.";
+
+        Assert.Equal(content, AiTextGuard.StripFutureTopicText(content));
+    }
 }

@@ -11,6 +11,7 @@ real projects.
 
 - `src/TeachMeWrong.Api`: ASP.NET Core API, PostgreSQL persistence, auth, curriculum, exercises, AI teacher/examiner, projects, gamification, admin.
 - `src/TeachMeWrong.Executor`: separate code execution service with Docker sandbox and explicit opt-in local development runner.
+- `src/TeachMeWrong.Api/LearningPath/{pathId}/{locale}.json`: 15 complete curricula (five paths × `ru`/`en`/`uz`).
 - `tests/TeachMeWrong.Executor.Tests`: execution runner tests.
 - `docs/CODE_EXECUTION.md`: execution architecture, modes, limits, verification, and external dependencies.
 
@@ -28,6 +29,28 @@ Generated files (`bin/`, `obj/`, `.vs/`) and local `appsettings.Secrets.json` fi
 - Isolated execution. Learner code runs outside the API process. Every execution is persisted and tied to the authenticated user.
 
 See [docs/CODE_EXECUTION.md](docs/CODE_EXECUTION.md) before enabling execution locally or in production.
+
+## Learning-path catalog
+
+The catalog is 15 standalone JSON files under
+`src/TeachMeWrong.Api/LearningPath/{pathId}/{locale}.json`: five directions ×
+three locales. Russian is the source of truth. Every locale keeps identical
+topic IDs, module IDs, order, prerequisites, and counts: C# 221/21, Python
+291/21, JavaScript 364/23, Java 413/24, Go 380/23 (1,669 topics, 112 modules).
+
+`LearningPathCatalog` loads and validates all files at startup, then serves
+`GetAll(locale)`, `FindById(id, locale)`, and `FindTopic(id, order, locale)`.
+An explicit `?locale=` wins over `Accept-Language`; unsupported values fall back
+to Russian, never silently to English. The database is seeded from the Russian
+catalog only, localized names are read from the catalog at request time, and AI
+Teacher/Examiner receive the selected locale explicitly on every request. AI
+context excludes later topic titles and prompts forbid previews of later topics.
+
+Validation runs in `dotnet test TeachMeWrong.slnx` and in the web build via
+`npm run check:curriculum`. Missing files, malformed JSON, duplicate or
+reordered IDs, empty titles, or structural drift fail the build. Deployment
+must include all 15 JSON files; API startup fails fast if the catalog is
+incomplete or inconsistent.
 
 ## Local run
 
